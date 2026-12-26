@@ -1,0 +1,7 @@
+# Lo que hace falta para correr el modelo en la compu, además de requirements.txt. Pide una placa
+# NVIDIA con 6 GB. PyTorch va en su versión para placas, que se instala desde su propio índice:
+#   pip install -r requirements-gpu.txt --extra-index-url https://download.pytorch.org/whl/cu132
+torch==2.15.0
+transformers==5.27.1
+accelerate==1.16.0
+bitsandbytes==0.51.0  # el modelo en 4 bits

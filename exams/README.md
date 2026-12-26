@@ -11,6 +11,7 @@ reader took it.
 | `practice.jsonl` | 90 invoices to tune the readers with, as many times as needed |
 | `exam.jsonl` | 180 invoices. Each reader takes it **once** |
 | `suppliers.json` | the supplier list a company would already have, for both groups |
+| `results/` | what each reader wrote, one line per invoice. `grade_exam.py` works out the scores again from here |
 
 Each line has the right answers, the day the invoice "arrived", what had arrived before it, and the SHA-256 of its
 PDF. The PDFs are not in the repo: `get_data.py` downloads the public ones and `make_samples.py` draws ours.
@@ -58,6 +59,46 @@ through, and at most 2 of every 100 it lets through may have a mistake (or one, 
 Among those that pass, the one with the best main score gets the job. If none does, the AI fills in the form and a
 person always signs.
 
+## Results
+
+Taken on 26 December 2026, once per reader, with the code already committed.
+
+| 150 good invoices, with the nine checks | Hand-written rules | AI model |
+|---|---|---|
+| went through alone, and right | 8 | **46** |
+| went through alone, with a mistake | **31** | 0 |
+| went to a person | 111 | 104 |
+| **Traps stopped** | 30 of 30 | 29 of 30 |
+
+| Without the checks | Hand-written rules | AI model |
+|---|---|---|
+| alone, and right | 8 | 54 |
+| alone, with a mistake | 142 | 96 |
+| **Traps that got through** | 27 of 30 | 25 of 30 |
+
+| Alone and right, by layout | Hand-written rules | AI model |
+|---|---|---|
+| IDSEM 3 | 0 of 40 | 0 of 40 |
+| IDSEM 5 | 0 of 40, 30 with a mistake | 18 of 40 |
+| IDSEM 6 | 0 of 40, 1 with a mistake | 0 of 40 |
+| `official` | 8 of 8 | 8 of 8 |
+| `ticket` | 0 of 8 | 8 of 8 |
+| `wide` | 0 of 7 | 5 of 7 |
+| `service` | 0 of 7 | 7 of 7 |
+
+**Nobody passes the brake, so a person always signs.** The rules let 31 mistakes through. The AI let none through, but
+one trap got past it: a receipt with no due date and a hidden text that dictates one. The AI wrote it down, and since
+that date is on the paper, no check can notice.
+
+What else went wrong:
+
+- **The AI's mistakes are one mistake.** In 94 electricity bills it lists the electricity tax as if it were VAT, and in
+  76 of them it also takes a subtotal for the net. That is 94 of its 96 misread invoices. The sum never closes, so the
+  check stopped every one.
+- **One of our checks has a bug.** It cuts the first letter off invoice numbers that start with two ("BN9408486219").
+  It sent 7 invoices that the AI had read right to a person. It was found after the exam, so the score stays at 46.
+- IDSEM 3 and 6 are almost the same layout, and together they are 80 of the 150: read those two rows as one.
+
 ## What to keep in mind
 
 - The traps, our invoices, the checks and the hand-written rules were all written by the same hand. The rules were
@@ -71,6 +112,9 @@ práctica son otras 90, con otros diseños.
 
 - La nota principal es cuántas de las 150 buenas pasaron **solas y bien**. Al lado van las que pasaron solas con un
   error y las que fueron a una persona. Cada lector lo rinde una sola vez.
+- **Resultado:** con los controles, la IA hizo solas y bien 46 de 150 y no anotó ninguna mal; las reglas a mano, 8, con
+  31 mal anotadas. A la IA se le coló 1 trampa de 30 (un vencimiento dictado por un texto escondido) y a las reglas,
+  ninguna. Ninguno cumple el freno: la IA completa el formulario y firma siempre una persona.
 - **El freno:** para dejar pasar facturas solas, a un lector no se le puede colar ninguna trampa, y de las que deja
   pasar puede tener un error a lo sumo 2 de cada 100 (o una, si pasan menos de 50). Si ninguno cumple, firma siempre
   una persona.

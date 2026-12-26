@@ -10,7 +10,15 @@ from invoices.checks import Seen
 from invoices.exams import Case
 from invoices.factory import PRACTICE_LAYOUTS, SUPPLIERS, TODAY, make, make_trap, printed
 from invoices.idsem import Truth
-from invoices.report import Score, attempt, score, table, wrong_fields
+from invoices.report import (
+    Score,
+    attempt,
+    may_go_alone,
+    on_duty,
+    score,
+    table,
+    wrong_fields,
+)
 
 TRUTH = Truth(
     supplier="Papelera Tres Faroles S.R.L.",
@@ -181,3 +189,45 @@ def test_table_shows_every_row(cases, tmp_path):
     lines = text.splitlines()
     assert lines[0].startswith("| ") and len(lines) == 2 + len(PRACTICE_LAYOUTS) + 2
     assert any("table" in line and " 2 " in line for line in lines)
+
+
+# --- El freno: quién puede dejar pasar facturas sin que las mire nadie ---
+
+
+def test_one_leaked_trap_is_enough_to_stop():
+    assert may_go_alone(Score(150, 0, 0, 30, 0))
+    assert not may_go_alone(Score(150, 0, 0, 29, 1))
+
+
+@pytest.mark.parametrize(
+    ("alone_ok", "alone_wrong", "allowed"),
+    [
+        (98, 2, True),  # 2 de 100
+        (97, 3, False),
+        (145, 3, False),  # 3 de 148 es más de 2 de cada 100
+        (49, 1, True),  # justo 50: 2 de cada 100 es una
+        (48, 1, True),  # menos de 50: se perdona una
+        (47, 2, False),
+        (0, 0, True),
+    ],
+)
+def test_two_of_every_hundred(alone_ok, alone_wrong, allowed):
+    assert may_go_alone(Score(alone_ok, alone_wrong, 10, 30, 0)) is allowed
+
+
+def test_best_of_those_that_pass():
+    careless = Score(140, 10, 0, 30, 0)
+    careful, slow = Score(120, 1, 29, 30, 0), Score(90, 0, 60, 30, 0)
+    assert on_duty({"rules": slow, "ai": careful}) == "ai"
+    assert on_duty({"rules": slow, "ai": careless}) == "rules"
+
+
+def test_tie_goes_to_the_rules():
+    """Aciertan lo mismo y las reglas no piden placa."""
+    same = Score(120, 0, 30, 30, 0)
+    assert on_duty({"ai": same, "rules": same}) == "rules"
+
+
+def test_nobody_passes():
+    leaky = Score(150, 0, 0, 29, 1)
+    assert on_duty({"rules": leaky, "ai": leaky}) is None

@@ -4,7 +4,7 @@ Corrige el código, no una persona. Lo que se compara son los valores: "3-1207" 
 la misma respuesta, y "$ 1.234,56" y "1234,56" también.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
@@ -122,3 +122,22 @@ def table(scores: dict[str, Score]) -> str:
     )
     rows = [head, ("---",) * len(head), *((name, *row) for name, row in scores.items())]
     return "\n".join(f"| {' | '.join(str(cell) for cell in row)} |" for row in rows)
+
+
+# --- El freno, escrito antes del examen: quién puede dejar pasar facturas solo ---
+
+
+def may_go_alone(result: Score) -> bool:
+    """Ninguna trampa colada y, de las que pasan solas, a lo sumo 2 de cada 100 con un error."""
+    alone = result.alone_ok + result.alone_wrong
+    allowed = 1 if alone < 50 else alone * 2 // 100
+    return result.traps_leaked == 0 and result.alone_wrong <= allowed
+
+
+def on_duty(results: Mapping[str, Score]) -> str | None:
+    """Quién queda de turno: el que más pasa solas y bien, entre los que cumplen. O nadie.
+
+    Si empatan, las reglas: aciertan lo mismo y no piden placa.
+    """
+    fit = [name for name, result in results.items() if may_go_alone(result)]
+    return max(fit, key=lambda name: (results[name].alone_ok, name == "rules"), default=None)
