@@ -138,6 +138,6 @@ datos se leyeron mal, cuántas veces frenó cada control, las trampas por tipo y
 - [x] Resultados en `docs/experiments/p07_lector.md`, `exams/README.md` y el README, con lo que salió mal a la vista.
 
 ### Tarea 7: cierre
-- [ ] Todo el P7 en verde, `ruff` limpio, un botón en `.vscode/launch.json` ("Facturas: la nota de la IA en la
+- [x] Todo el P7 en verde, `ruff` limpio, un botón en `.vscode/launch.json` ("Facturas: la nota de la IA en la
   práctica") y `herramientas/exportar.py` a `invoice-inbox`, rama `etapa-2` y PR. El merge espera el OK de Lucas.
-- [ ] ROADMAP.md, PROGRESO.md y resumen corto para Lucas: las dos notas, quién queda de turno y cuánto tarda.
+- [x] ROADMAP.md, PROGRESO.md y resumen corto para Lucas: las dos notas, quién queda de turno y cuánto tarda.
