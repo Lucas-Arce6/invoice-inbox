@@ -1,0 +1,8 @@
+# Versiones fijas: las mismas con las que se midió todo (Python 3.13).
+pypdf==7.4.2  # sacar el texto del PDF
+reportlab==5.2.0  # dibujar las facturas de prueba
+pillow==13.0.0  # la usa reportlab para las imágenes
+
+# Para desarrollar: tests y formato.
+pytest==9.2.0
+ruff==0.17.6
