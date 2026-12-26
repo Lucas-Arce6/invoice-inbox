@@ -1,0 +1,42 @@
+name: circuit
+
+# El circuito de verdad, prendido de cero: manda mails, firma, apaga piezas y mira qué quedó. Tarda unos
+# diez minutos, así que corre solo cuando un pull request toca algo del circuito, o a mano.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "circuit/**"
+      - "flows/**"
+      - "compose.yaml"
+      - "Dockerfile"
+      - "requirements-docker.txt"
+      - "try_circuit.py"
+      - "invoices/app.py"
+      - "invoices/desk.py"
+      - "invoices/erp.py"
+      - "invoices/missed.py"
+      - "invoices/store.py"
+
+permissions:
+  contents: read
+
+jobs:
+  circuit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      READER: rules
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: "requirements*.txt"
+      - run: pip install -r requirements.txt
+      - run: python make_keys.py
+      - run: docker compose up -d --build --wait --wait-timeout 900
+      - run: python try_circuit.py
+      - if: failure()
+        run: docker compose logs --tail 60

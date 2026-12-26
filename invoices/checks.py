@@ -110,9 +110,11 @@ COLUMN = re.compile(r"\s{2,}")  # en el texto del PDF, dos columnas comparten re
 
 LOCAL_NUMBER = r"\d{4,5} ?- ?\d{8}(?![\d-])"  # la forma argentina: "0003-00001207"
 LABELLED = re.compile(  # "FACTURA A N° 0003-00001207", "N° DE FACTURA: F-99", "FACTURA 12345678"
-    r"\bFACTURA(?: [ABCEM]| ELECTRONICA| DE VENTA| SIMPLIFICADA)*"
+    # Una letra suelta, o pegada a un número argentino, es el tipo de factura. Si no, es del número.
+    rf"\bFACTURA(?: [ABCEM](?:(?![A-Z0-9])|(?={LOCAL_NUMBER}))| ELECTRONICA| DE VENTA| SIMPLIFICADA)*"
     r"(?P<mark> ?(?:(?:N\.?[°O]\.?|NRO\.?|NUM\.?|NUMERO|#) ?:?|:))? ?"
-    rf"(?P<number>{LOCAL_NUMBER}|(?=[A-Z/.,-]*\d)[A-Z0-9][A-Z0-9/.,-]*+)"
+    rf"(?P<number>{LOCAL_NUMBER}"
+    r"|(?=[A-Z/.,-]{0,20}\d)[A-Z0-9][A-Z0-9/.,-]*+)"
 )
 LOOSE = re.compile(rf"(?<![\d-]){LOCAL_NUMBER}")
 DAY_OF = re.compile(rf" (?:DE )?(?:{'|'.join(MONTHS)})\b")

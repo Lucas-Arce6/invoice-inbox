@@ -1,0 +1,10 @@
+# Las facturas se comparan byte por byte, y los guiones corren en Linux: que Git no les toque nada.
+*.pdf binary
+*.sh text eol=lf
+*.sql text eol=lf
+*.php text eol=lf
+*.conf text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.yaml text eol=lf
+.env.example text eol=lf

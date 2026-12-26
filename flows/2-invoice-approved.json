@@ -1,0 +1,640 @@
+{
+  "id": "inboxFlow0000002",
+  "name": "2. Invoice approved",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## An invoice was approved\nIt goes into Dolibarr as a **draft**: nothing here confirms or pays. The API writes the whole entry; this flow only carries it.",
+        "width": 420,
+        "height": 150,
+        "color": 7
+      },
+      "id": "flow2-01",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Look first, create, look again.** If the supplier or the invoice is already there, it is not created twice, even if a run was cut in the middle. In the end the API compares what Dolibarr saved with what was signed.",
+        "width": 900,
+        "height": 150,
+        "color": 7
+      },
+      "id": "flow2-02",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-approved",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "flow2-03",
+      "name": "A person signed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        -80
+      ],
+      "webhookId": "inbox-invoice-approved",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxHookKey0001",
+          "name": "Webhook key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "flow2-04",
+      "name": "The reminder asked",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8070/api/invoices/{{ Number($json.body?.id ?? $json.id) }}/entry",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "flow2-05",
+      "name": "What to load",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxApiKey00001",
+          "name": "Inbox API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "Still to load?",
+              "leftValue": "={{ $json.go }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "flow2-06",
+      "name": "Still to load?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://erp/api/index.php/thirdparties",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "sqlfilters",
+              "value": "={{ $('What to load').first().json.supplier.search }}"
+            },
+            {
+              "name": "sortfield",
+              "value": "t.rowid"
+            },
+            {
+              "name": "sortorder",
+              "value": "ASC"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "flow2-07",
+      "name": "Find the supplier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        700,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxErpKey00001",
+          "name": "Dolibarr API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "Yes",
+                    "leftValue": "={{ $json.statusCode }}",
+                    "rightValue": 200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Yes"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "No",
+                    "leftValue": "={{ $json.statusCode }}",
+                    "rightValue": 404,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Something else"
+        }
+      },
+      "id": "flow2-08",
+      "name": "Supplier there?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Dolibarr answered {{ $json.statusCode }} when asked for the supplier"
+      },
+      "id": "flow2-09",
+      "name": "Dolibarr did not say",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://erp/api/index.php/thirdparties",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('What to load').first().json.supplier.create }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "flow2-10",
+      "name": "Create the supplier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        920,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxErpKey00001",
+          "name": "Dolibarr API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://erp/api/index.php/supplierinvoices",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "thirdparty_ids",
+              "value": "={{ $('Find the supplier').last().json.body[0].id }}"
+            },
+            {
+              "name": "sqlfilters",
+              "value": "={{ $('What to load').first().json.invoice.search }}"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "flow2-11",
+      "name": "Find the invoice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1160,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxErpKey00001",
+          "name": "Dolibarr API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "Invoice there?",
+              "leftValue": "={{ $json.body.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "flow2-12",
+      "name": "Invoice there?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://erp/api/index.php/supplierinvoices",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { ...$('What to load').first().json.invoice.create, socid: $('Find the supplier').last().json.body[0].id } }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "flow2-13",
+      "name": "Create the draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1380,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxErpKey00001",
+          "name": "Dolibarr API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://erp/api/index.php/supplierinvoices/{{ Number($json.body[0].id) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "flow2-14",
+      "name": "Read it back",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1620,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxErpKey00001",
+          "name": "Dolibarr API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8070/api/invoices/{{ $('What to load').first().json.id }}/loaded",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { id: Number($json.id), ref_supplier: $json.ref_supplier, date: $json.date, date_echeance: $json.date_echeance, multicurrency_code: $json.multicurrency_code, total_ttc: String($json.total_ttc), multicurrency_total_ttc: String($json.multicurrency_total_ttc) } }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "flow2-15",
+      "name": "Tell the inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1840,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxApiKey00001",
+          "name": "Inbox API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "A person signed": {
+      "main": [
+        [
+          {
+            "node": "What to load",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The reminder asked": {
+      "main": [
+        [
+          {
+            "node": "What to load",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What to load": {
+      "main": [
+        [
+          {
+            "node": "Still to load?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still to load?": {
+      "main": [
+        [
+          {
+            "node": "Find the supplier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the supplier": {
+      "main": [
+        [
+          {
+            "node": "Supplier there?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supplier there?": {
+      "main": [
+        [
+          {
+            "node": "Find the invoice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create the supplier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dolibarr did not say",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the supplier": {
+      "main": [
+        [
+          {
+            "node": "Find the supplier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the invoice": {
+      "main": [
+        [
+          {
+            "node": "Invoice there?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice there?": {
+      "main": [
+        [
+          {
+            "node": "Read it back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create the draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the draft": {
+      "main": [
+        [
+          {
+            "node": "Find the invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read it back": {
+      "main": [
+        [
+          {
+            "node": "Tell the inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "inboxFlow0000004",
+    "saveExecutionProgress": true
+  }
+}

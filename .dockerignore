@@ -1,0 +1,7 @@
+# A la caja va solo lo que el Dockerfile copia. Las claves, nunca.
+*
+!invoices/
+!samples/
+!serve.py
+!requirements-docker.txt
+**/__pycache__/

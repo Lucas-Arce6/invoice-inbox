@@ -1,0 +1,36 @@
+name: tests
+
+# Todo lo que se puede probar sin placa de video ni Docker. Lo que guarda datos se prueba dos veces: en un
+# archivo SQLite, y en el mismo Postgres que usa el circuito.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: "requirements*.txt"
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python -m pytest -q
+      - run: python -m pytest -q tests/test_p07_desk.py tests/test_p07_app.py tests/test_p07_terminal.py
+        env:
+          P07_TEST_DB: postgresql+psycopg://postgres:test@127.0.0.1:5432/postgres

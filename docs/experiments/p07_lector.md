@@ -183,6 +183,9 @@ IA completa el formulario y firma siempre una persona.
 - **Un control nuestro está mal.** El que compara el número de factura le corta la primera letra a los que empiezan
   con dos ("BN9408486219"). Por eso 7 facturas bien leídas fueron a una persona: sin esa falla, la IA habría hecho 53.
   Se encontró después del examen, así que la nota queda en 46.
+  **Arreglado al empezar la etapa 3.** En la práctica no cambió nada (reglas 80 de 80; IA 64 solas y bien, 0 con error
+  y 10 trampas de 10). `grade_exam.py` corrige lo guardado con el control nuevo y muestra 53: eso **no** es una nota del
+  examen, porque el arreglo se hizo después de verlo.
 - Las dos de `wide` que frenó el control de la cuenta tienen la palabra "CBU" copiada junto con el número.
 
 ## Cómo leer la nota

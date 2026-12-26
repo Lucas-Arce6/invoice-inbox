@@ -1,0 +1,421 @@
+{
+  "id": "inboxFlow0000001",
+  "name": "1. Invoice arrived",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## An invoice arrived\nEvery PDF in the mailbox goes to the API, which reads it and checks it. If a person has to look at it, the office gets an email with the reason and a link.",
+        "width": 420,
+        "height": 150,
+        "color": 7
+      },
+      "id": "flow1-01",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**One run per PDF.** The flow calls itself once for each one, in order. If one fails, the others still go through, and that run stops exactly where it failed: *Retry* sends that PDF again. It is safe, because the API never opens the same case twice.",
+        "width": 460,
+        "height": 170,
+        "color": 7
+      },
+      "id": "flow1-02",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "format": "resolved",
+        "options": {
+          "customEmailConfig": "[\"UNSEEN\"]",
+          "trackLastMessageId": false
+        }
+      },
+      "id": "flow1-03",
+      "name": "Invoices mailbox",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "imap": {
+          "id": "inboxMailIn00001",
+          "name": "Invoices mailbox"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item for each PDF. An email without any still gives one, so that somebody hears about it.\n// A stranger wrote these words: one line, nothing invisible, and not too long.\nconst clean = (text) => String(text ?? '').replace(/[\\p{C}\\p{Z}]+/gu, ' ').trim().slice(0, 200);\nconst items = [];\nfor (const [index, mail] of $input.all().entries()) {\n  const { messageId, from, subject, date, attributes } = mail.json;\n  const email = {\n    mail_id: messageId || `no-id-${attributes?.uid}-${date}`,\n    sender: clean(from?.text),\n    subject: clean(subject),\n  };\n  const isPdf = (file) => file.mimeType === 'application/pdf' || /\\.pdf$/i.test(file.fileName ?? '');\n  const pdfs = Object.values(mail.binary ?? {}).filter(isPdf);\n  for (const file of pdfs) {\n    items.push({ json: { ...email, has_pdf: true }, binary: { file }, pairedItem: index });\n  }\n  if (!pdfs.length) items.push({ json: { ...email, has_pdf: false }, pairedItem: index });\n}\nreturn items;"
+      },
+      "id": "flow1-04",
+      "name": "One item per PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "Is there a PDF?",
+              "leftValue": "={{ $json.has_pdf }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "flow1-05",
+      "name": "Is there a PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "inboxFlow0000001",
+          "mode": "id"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "flow1-06",
+      "name": "Each PDF on its own",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        -80
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "Invoice Inbox <office@desk.test>",
+        "toEmail": "office@desk.test",
+        "subject": "=An email with no invoice: {{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "=Somebody wrote to the invoices mailbox, and there is no PDF attached.\n\nFrom: {{ $json.sender }}\nSubject: {{ $json.subject }}\n\nThe email is still in the mailbox.\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "flow1-07",
+      "name": "No invoice inside",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        120
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "inboxMailOut0001",
+          "name": "Outgoing mail"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "flow1-08",
+      "name": "One PDF",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8070/api/invoices",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "file"
+            },
+            {
+              "parameterType": "formData",
+              "name": "mail_id",
+              "value": "={{ $json.mail_id }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "sender",
+              "value": "={{ $json.sender }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "subject",
+              "value": "={{ $json.subject }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "flow1-09",
+      "name": "Read and check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        640
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxApiKey00001",
+          "name": "Inbox API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "Does a person have to look?",
+              "leftValue": "={{ $json.notify }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "flow1-10",
+      "name": "Does a person have to look?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Invoice Inbox <office@desk.test>",
+        "toEmail": "office@desk.test",
+        "subject": "={{ $json.notice.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.notice.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "flow1-11",
+      "name": "Tell the office",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        560
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "inboxMailOut0001",
+          "name": "Outgoing mail"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8070/api/invoices/{{ $('Read and check').first().json.id }}/noticed",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "flow1-12",
+      "name": "Remember it was told",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        920,
+        560
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxApiKey00001",
+          "name": "Inbox API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Invoices mailbox": {
+      "main": [
+        [
+          {
+            "node": "One item per PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per PDF": {
+      "main": [
+        [
+          {
+            "node": "Is there a PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is there a PDF?": {
+      "main": [
+        [
+          {
+            "node": "Each PDF on its own",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No invoice inside",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One PDF": {
+      "main": [
+        [
+          {
+            "node": "Read and check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read and check": {
+      "main": [
+        [
+          {
+            "node": "Does a person have to look?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Does a person have to look?": {
+      "main": [
+        [
+          {
+            "node": "Tell the office",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the office": {
+      "main": [
+        [
+          {
+            "node": "Remember it was told",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "inboxFlow0000004",
+    "saveExecutionProgress": true
+  }
+}

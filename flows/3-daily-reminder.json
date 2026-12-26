@@ -1,0 +1,272 @@
+{
+  "id": "inboxFlow0000003",
+  "name": "3. Daily reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## What was left halfway\nEvery morning the API compares the mailbox with what came in, and takes what was missed. Then: how many invoices wait for a person, and another try for the approved ones that never got into Dolibarr. That goes first: if the email fails, they are loaded anyway.",
+        "width": 520,
+        "height": 170,
+        "color": 7
+      },
+      "id": "flow3-01",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "flow3-02",
+      "name": "Every day at 9",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-reminder",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "flow3-03",
+      "name": "Asked by hand",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        120
+      ],
+      "webhookId": "inbox-invoice-reminder",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxHookKey0001",
+          "name": "Webhook key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8070/api/daily-check",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "flow3-04",
+      "name": "Daily check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "inboxApiKey00001",
+          "name": "Inbox API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "Anything to say?",
+              "leftValue": "={{ $json.notify }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "flow3-05",
+      "name": "Anything to say?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        480,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Invoice Inbox <office@desk.test>",
+        "toEmail": "office@desk.test",
+        "subject": "={{ $json.notice.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.notice.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "flow3-06",
+      "name": "Remind the office",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        120
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "inboxMailOut0001",
+          "name": "Outgoing mail"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "approved",
+        "options": {
+          "destinationFieldName": "id"
+        }
+      },
+      "id": "flow3-07",
+      "name": "One item per approved",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "inboxFlow0000002",
+          "mode": "id"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "flow3-08",
+      "name": "Load it again",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        -100
+      ]
+    }
+  ],
+  "connections": {
+    "Every day at 9": {
+      "main": [
+        [
+          {
+            "node": "Daily check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asked by hand": {
+      "main": [
+        [
+          {
+            "node": "Daily check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily check": {
+      "main": [
+        [
+          {
+            "node": "Anything to say?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "One item per approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to say?": {
+      "main": [
+        [
+          {
+            "node": "Remind the office",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per approved": {
+      "main": [
+        [
+          {
+            "node": "Load it again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "inboxFlow0000004"
+  }
+}
