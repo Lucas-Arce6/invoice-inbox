@@ -1,0 +1,11 @@
+[project]
+name = "invoice-inbox"
+version = "0.1.0"
+description = "Reads supplier invoices, checks every number with plain code, and stops for a person when something does not add up."
+requires-python = ">=3.13"
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
