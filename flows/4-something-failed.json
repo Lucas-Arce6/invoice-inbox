@@ -1,0 +1,81 @@
+{
+  "id": "inboxFlow0000004",
+  "name": "4. Something failed",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## A flow gave up\nThe other three call this one when they fail after all their retries. The run is kept: open the link and press *Retry*.",
+        "width": 460,
+        "height": 150,
+        "color": 7
+      },
+      "id": "flow4-01",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "flow4-02",
+      "name": "A flow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Invoice Inbox <office@desk.test>",
+        "toEmail": "office@desk.test",
+        "subject": "=Something failed: {{ $json.workflow.name }}",
+        "emailFormat": "text",
+        "text": "=The flow \"{{ $json.workflow.name }}\" stopped{{ $json.execution?.lastNodeExecuted ? ` at \"${$json.execution.lastNodeExecuted}\"` : '' }}.\n\nWhy: {{ String($json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'unknown').slice(0, 500) }}\n\n{{ $json.execution?.url ? `The run is kept. To try it again, open it and press Retry:\\n${$json.execution.url}` : 'It did not get to start. n8n keeps trying on its own.' }}\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "flow4-03",
+      "name": "Tell the office",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "inboxMailOut0001",
+          "name": "Outgoing mail"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "A flow failed": {
+      "main": [
+        [
+          {
+            "node": "Tell the office",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  }
+}

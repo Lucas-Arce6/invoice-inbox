@@ -9,3 +9,7 @@ __pycache__/
 data/
 runs/
 build/
+
+# Las claves del circuito. El ejemplo, vacío, sí va
+.env
+!.env.example

@@ -1,0 +1,10 @@
+[
+  {"name": "Papelera Tres Faroles S.R.L.", "tax_id": "30-00000001-5", "currency": "ARS", "account": "0000000100000000007932", "direct_debit": false},
+  {"name": "Ferretería El Quetzal Azul S.A.", "tax_id": "30-00000002-3", "currency": "ARS", "account": "0000000200000000015851", "direct_debit": false},
+  {"name": "Estudio Contable Luna y Tilo", "tax_id": "30-00000003-1", "currency": "ARS", "account": "0000000300000000023770", "direct_debit": false},
+  {"name": "Nimbo Austral Software S.A.", "tax_id": "30-00000005-8", "currency": "USD", "account": "0000000500000000039608", "direct_debit": false},
+  {"name": "Lácteos Sierra Dormida S.R.L.", "tax_id": "30-00000006-6", "currency": "ARS", "account": "0000000600000000047527", "direct_debit": false},
+  {"name": "Distribuidora Grano Errante S.A.", "tax_id": "30-00000007-4", "currency": "ARS", "account": "0000000700000000055446", "direct_debit": false},
+  {"name": "Importadora Faro Boreal S.A.", "tax_id": "30-00000008-2", "currency": "EUR", "account": "0000000800000000063365", "direct_debit": false},
+  {"name": "Conexión Río Tortuga S.A.", "tax_id": "30-00000009-0", "currency": "ARS", "account": "0000000900000000071284", "direct_debit": false}
+]

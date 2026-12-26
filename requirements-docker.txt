@@ -1,0 +1,8 @@
+# Lo que necesita la API adentro de Docker, sin el modelo ni las herramientas de desarrollo.
+pypdf==7.4.2
+fastapi==0.166.0
+uvicorn==0.56.0
+python-multipart==0.0.37
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.11
+httpx==0.29.0

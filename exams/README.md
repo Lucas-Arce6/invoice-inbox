@@ -95,8 +95,10 @@ What else went wrong:
 - **The AI's mistakes are one mistake.** In 94 electricity bills it lists the electricity tax as if it were VAT, and in
   76 of them it also takes a subtotal for the net. That is 94 of its 96 misread invoices. The sum never closes, so the
   check stopped every one.
-- **One of our checks has a bug.** It cuts the first letter off invoice numbers that start with two ("BN9408486219").
+- **One of our checks had a bug.** It cut the first letter off invoice numbers that start with two ("BN9408486219").
   It sent 7 invoices that the AI had read right to a person. It was found after the exam, so the score stays at 46.
+  It is fixed now, and the practice scores did not change. `grade_exam.py` regrades the saved readings with the fixed
+  check and shows 53: that is **not** an exam score, because the fix came after seeing the exam.
 - IDSEM 3 and 6 are almost the same layout, and together they are 80 of the 150: read those two rows as one.
 
 ## What to keep in mind

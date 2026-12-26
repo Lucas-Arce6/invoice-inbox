@@ -1,0 +1,16 @@
+# El mismo circuito, pero las facturas las lee el modelo en la placa de esta compu.
+#
+#   docker compose down     (si estaba prendido del otro modo: su API ocupa el lugar de esta)
+#   docker compose -f compose.yaml -f compose.gpu.yaml up -d --wait
+#   python serve.py --reader ai
+#
+# La API corre afuera de Docker, al lado de la placa. n8n la llama igual que siempre, `api`, y ese nombre
+# apunta a la compu. Probado con Docker Desktop en Windows. En Linux ese nombre lleva a la dirección de
+# Docker (como 172.17.0.1), donde serve.py no escucha si no se le dice con --host.
+services:
+  db:
+    ports: ["127.0.0.1:54320:5432"]
+  api:
+    profiles: [without-gpu]  # no se prende
+  n8n:
+    extra_hosts: ["api:host-gateway"]

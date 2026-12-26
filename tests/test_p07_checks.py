@@ -1,5 +1,6 @@
 """Los nueve controles: una factura buena los pasa todos, y cada cosa rara la frena en el suyo."""
 
+import time
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -12,6 +13,7 @@ from invoices.checks import (
     Seen,
     Supplier,
     invoice_key,
+    invoice_numbers,
     run_checks,
 )
 
@@ -434,3 +436,33 @@ def test_limit_is_off_by_default_and_stops_above_it():
     assert stopped(config=CheckConfig(sign_above=None)) == []
     assert stopped(config=CheckConfig(sign_above=Decimal(121000))) == []
     assert stopped(config=CheckConfig(sign_above=Decimal("120999.99"))) == ["limit"]
+
+
+@pytest.mark.parametrize(
+    "number", ["BN9408486219", "AB-1234567", "CE20260001", "A12345678", "E-2026-000123"]
+)
+@pytest.mark.parametrize("label", ["FACTURA ", "FACTURA N° ", "FACTURA SIMPLIFICADA "])
+def test_number_that_starts_with_letters(label, number):
+    """La letra del tipo de factura (A, B, C...) no se puede comer la primera del número."""
+    assert invoice_numbers(label + number) == [number]
+
+
+@pytest.mark.parametrize(
+    "line, number",
+    [
+        ("FACTURA A 0003-00001207", "0003-00001207"),
+        ("FACTURA A0003-00001207", "0003-00001207"),
+        ("FACTURA B N° 12345678", "12345678"),
+        ("FACTURA ELECTRONICA C 12345678", "12345678"),
+    ],
+)
+def test_the_letter_of_the_invoice_type_is_not_the_number(line, number):
+    assert set(invoice_numbers(line)) == {number}
+
+
+@pytest.mark.parametrize("piece", ["FACTURA/", "FACTURA A ", "ES12 ABCD 1234 ", "1 ", "ALIAS CBU "])
+def test_a_text_made_to_waste_time_does_not(piece):
+    """Un papel de 60.000 letras armado para marear al buscador se controla igual, y rápido."""
+    start = time.perf_counter()
+    stopped(text=(piece * 60_000)[:60_000])
+    assert time.perf_counter() - start < 2
