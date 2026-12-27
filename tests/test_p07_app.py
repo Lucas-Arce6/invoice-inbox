@@ -68,6 +68,32 @@ def test_corrections_and_refusals_say_why(client):
     assert client.get("/api/invoices/99").status_code == 404
 
 
+def test_the_page_says_which_reasons_were_read(client):
+    case = f"/api/invoices/{send(client, WRONG_SUM).json()['id']}"
+    checks = client.post(f"{case}/check", json={"version": 1}).json()["checks"]
+    read = {check["rule"]: check["why"] for check in checks if not check["ok"]}
+    body = {"by": "Ana", "version": 1, "confirmed": list(read), "unseen": ["due", "paper"]}
+    old = client.post(f"{case}/approve", json=body | {"read": dict.fromkeys(read, "another one")})
+    assert old.json() == {"detail": "unconfirmed", "rules": ["adds_up"]}
+    assert client.post(f"{case}/approve", json=body | {"unseen": ["<b>"]}).status_code == 422
+    signed = client.post(f"{case}/approve", json=body | {"read": read}).json()
+    assert signed["history"][-1]["facts"]["unseen"] == ["due", "paper"]
+
+
+def test_a_correction_can_be_tried_before_signing(client):
+    case = f"/api/invoices/{send(client, WRONG_SUM).json()['id']}"
+    body = {"version": 1, "values": {"taxes": ["12.000,00"]}}
+    tried = client.post(f"{case}/check", json=body).json()
+    assert [check["rule"] for check in tried["checks"] if not check["ok"]] == ["in_the_text"]
+    assert tried["blocked"] is None and client.get(case).json()["state"] == "waiting"
+    assert client.post(f"{case}/check", json=body | {"version": 9}).status_code == 409
+    assert client.post(f"{case}/check", json=body | {"by": "Ana"}).status_code == 422
+
+
+def test_who_signs_and_who_reads(client):
+    assert client.get("/api/desk").json() == {"reviewers": ["Ana", "Bruno"], "reader": "ai"}
+
+
 @pytest.mark.parametrize("headers", [{}, {"X-Api-Key": "otra"}, {"X-Api-Key": KEY[:-1]}])
 def test_only_n8n_has_the_key(client, headers):
     assert send(client, headers=headers).status_code == 401
@@ -182,3 +208,56 @@ def test_if_n8n_is_down_it_is_written_down(client, desk, store):
     http = httpx.Client(transport=httpx.MockTransport(down))
     n8n_caller("http://n8n/hook", "clave", store, http, (0, 0))(case_id).join(5)
     assert desk.show(case_id)["history"][-1]["what"] == "n8n_did_not_answer"
+
+
+@pytest.fixture
+def page(tmp_path):
+    """Una página armada, como la deja `npm run build`."""
+    folder = tmp_path / "dist"
+    (folder / "assets").mkdir(parents=True)
+    (folder / "index.html").write_text("<title>Invoice inbox</title>", encoding="utf-8")
+    (folder / "assets" / "reader.mjs").write_text("export {}", encoding="utf-8")
+    return folder
+
+
+@pytest.fixture
+def with_page(desk, page):
+    return TestClient(create_app(desk, KEY, page=page), base_url="http://127.0.0.1:8070")
+
+
+def test_the_link_in_a_notice_opens_the_page(with_page, desk):
+    link = httpx.URL(desk.link(send(with_page).json()["id"]))
+    for path in ("/", "/invoices", link.path, "/invoices/99"):
+        answer = with_page.get(path)
+        assert answer.status_code == 200 and "Invoice inbox" in answer.text, path
+        assert answer.headers["content-type"].startswith("text/html")
+
+
+def test_the_page_loads_only_its_own_files(with_page):
+    rules = with_page.get("/invoices").headers["content-security-policy"]
+    assert "default-src 'none'" in rules and "script-src 'self'" in rules
+    assert "unsafe" not in rules and "http" not in rules and "*" not in rules
+    program = with_page.get("/assets/reader.mjs")
+    assert program.headers["content-type"].startswith("text/javascript")
+    assert with_page.get("/assets/other.mjs").status_code == 404
+    assert with_page.get("/..%2f..%2fserve.py").status_code == 404
+
+
+def test_a_pdf_still_cannot_run_anything(with_page):
+    answer = with_page.get(f"/api/invoices/{send(with_page).json()['id']}/pdf")
+    assert answer.headers["content-security-policy"] == window.RULES
+    assert "script-src" not in window.RULES and "default-src 'none'" in window.RULES
+
+
+def test_without_the_page_the_text_is_there(desk, tmp_path):
+    app = create_app(desk, KEY, page=tmp_path / "not-built")
+    client = TestClient(app, base_url="http://127.0.0.1:8070")
+    case_id = send(client).json()["id"]
+    for start in ("", "/text"):
+        assert "billing@supplier.test" in client.get(f"{start}/invoices/{case_id}").text
+
+
+def test_the_terminal_gets_text_with_or_without_the_page(with_page):
+    case_id = send(with_page).json()["id"]
+    assert "1 waiting" in with_page.get("/text/invoices").text
+    assert "billing@supplier.test" in with_page.get(f"/text/invoices/{case_id}").text

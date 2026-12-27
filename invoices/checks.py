@@ -333,7 +333,7 @@ def check_account(reading: Reading, supplier: Supplier | None, flat: str) -> Che
     known = compact(supplier.account or "")
     strange = sorted({account for account in found if compact(account) != known})
     if strange:
-        return Check("account", False, {"strange": strange})
+        return Check("account", False, {"strange": strange, "on_file": supplier.account})
     # Si el papel habla de una cuenta, la de siempre tiene que estar.
     lost = not found and NAMES_ACCOUNT.search(flat) is not None
     return Check("account", not lost, {"why": "cannot_read_it"} if lost else {})

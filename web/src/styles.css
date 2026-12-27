@@ -1,0 +1,125 @@
+/* Una carpeta celeste sobre el escritorio y el papel adentro. El rojo quiere decir una sola cosa: esto
+   hay que mirarlo. */
+
+/* La letra viaja con la página, recortada al alfabeto latino: nadie le pide nada a otro sitio. Es libre
+   (licencia OFL, al lado). */
+@font-face { font-family: Archivo; src: url("./fonts/Archivo.woff2") format("woff2"); font-weight: 400 800; font-stretch: 75% 100%; font-display: swap; }
+
+:root {
+  --ink: #10202e;
+  --folder: #93c6e6;
+  --tab: #dcebf5;
+  --card: #c4e0f1;
+  --edge: #0a4f86;
+  --bad: #c8200f;
+  --line: #5d6b78;
+  --side: max(16px, 2.4vw);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--folder); color: var(--ink); font: 16px/1.45 Archivo, "Segoe UI", Arial, sans-serif; overflow-x: clip; }
+h1, h2, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select { border-radius: 0; color: inherit; font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid #0a4fd0; outline-offset: 2px; }
+h2:focus { outline: none; }
+
+.demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 10px var(--side); background: var(--ink); color: #fff; }
+.demo p { flex: 1 1 320px; max-width: 80ch; }
+.demo button { min-height: 44px; padding: 0 16px; border: 2px solid #fff; background: none; font-weight: 600; }
+
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 28px; padding: 18px var(--side) 0; background: #fff; }
+h1 { flex: 1 1 auto; padding-bottom: 12px; font-size: 30px; line-height: 1.1; font-weight: 750; font-stretch: 88%; }
+.tabs { display: flex; gap: 6px; }
+.tabs button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 9px 9px 0 0; background: var(--tab); font-weight: 600; }
+.tabs [aria-pressed="true"] { background: var(--folder); }
+
+.body { display: grid; gap: 14px; padding: 14px 16px 40px; }
+.list { display: flex; gap: 8px; padding-bottom: 4px; overflow-x: auto; scroll-snap-type: x proximity; }
+.list li { flex: 0 0 238px; scroll-snap-align: start; }
+.list a { display: block; height: 100%; padding: 10px 12px; background: var(--card); line-height: 1.3; text-decoration: none; }
+.list a[aria-current] { background: #fff; }
+.list b { display: block; font-weight: 650; font-stretch: 90%; overflow-wrap: anywhere; }
+.list .number { display: block; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.list .bad { color: #a31508; font-weight: 600; }
+.why-line { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* El papel */
+.sheet { position: sticky; top: 0; z-index: 2; padding-bottom: 6px; background: var(--folder); }
+.sheet.none { display: grid; gap: 12px; align-content: center; justify-items: center; min-height: 180px; padding: 24px; background: #fff; text-align: center; }
+.paper { position: relative; overflow: hidden; background: #fff; }
+.paper img { position: absolute; display: block; }
+.paper svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spot { cursor: pointer; }
+.hit { fill: transparent; }
+.spot:hover .hit { fill: #93c6e640; }
+.hit.on { fill: #93c6e659; stroke: var(--edge); stroke-width: 1.6; }
+.pencil { fill: none; stroke: #d3170b; stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-top: 6px; }
+.tools button { min-height: 40px; padding: 0 12px; border: 0; background: var(--ink); color: #fff; font-weight: 600; }
+.tools a { padding: 9px 0; }
+.pages { display: flex; align-items: center; gap: 10px; }
+.stamp { fill: none; stroke: #1d49b8; stroke-width: 4; }
+.stamp text { fill: #1d49b8; stroke: none; font-weight: 700; text-anchor: middle; }
+.stamp.rejected { stroke: #d3170b; }
+.stamp.rejected text { fill: #d3170b; }
+.ink { transform-box: fill-box; transform-origin: center; animation: drop 0.22s ease-in; }
+@keyframes drop { from { opacity: 0; transform: scale(1.5); } }
+
+/* La ficha */
+.form { padding: 18px 16px 20px; background: #fff; }
+h2 { font-size: 23px; line-height: 1.15; font-weight: 700; font-stretch: 88%; overflow-wrap: anywhere; }
+.sub { margin-top: 3px; }
+.why { display: grid; gap: 10px; justify-items: start; margin: 12px 0; padding: 12px 14px; background: var(--bad); color: #fff; font-weight: 600; overflow-wrap: anywhere; }
+.why :focus-visible, .main:focus-visible { outline-color: #ffe14d; }
+.note { margin: 12px 0; padding: 12px 14px; background: var(--tab); font-weight: 600; overflow-wrap: anywhere; }
+.plain { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid currentColor; background: none; font-weight: 700; text-decoration: none; }
+.sure { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
+.sure input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+.fields { margin-top: 10px; }
+.row { display: grid; grid-template-columns: 7.2em 1fr; align-items: center; gap: 4px 10px; padding: 5px 0; }
+.row small { grid-column: 2; color: var(--bad); font-size: 15px; font-weight: 600; }
+input, select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-variant-numeric: tabular-nums; }
+.row.sel label { font-weight: 750; }
+.row.sel input { border-color: var(--edge); box-shadow: inset 0 0 0 2px var(--edge); }
+.row.bad label { color: var(--bad); font-weight: 750; }
+.row.bad input { border-color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); }
+.row dd { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-weight: 600; }
+.more { min-height: 40px; margin-left: calc(7.2em + 10px); padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.end { display: grid; gap: 12px; margin-top: 14px; }
+.end .bad { color: var(--bad); font-weight: 600; }
+.by { display: flex; align-items: center; gap: 10px; }
+.by select { flex: 1; width: auto; }
+.left:empty { display: none; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.acts button { min-height: 48px; padding: 0 20px; border: 2px solid currentColor; background: none; font-weight: 700; }
+.acts .main { flex: 1; border-color: var(--ink); background: var(--ink); color: #fff; }
+.card { display: grid; gap: 8px; width: 100%; padding: 14px; background: #fff; color: var(--ink); font-weight: 400; }
+.card .row { padding: 0; }
+.story { margin-top: 18px; padding-top: 10px; border-top: 1px solid #c9d3db; overflow-wrap: anywhere; }
+.story summary { min-height: 32px; font-weight: 600; cursor: pointer; }
+.story ol { display: grid; gap: 6px; margin-top: 8px; }
+.story time { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* La demo dice que es una demo */
+.demo { padding: 10px var(--side); background: var(--ink); color: #fff; }
+.demo p { max-width: 90ch; }
+
+@media (min-width: 900px) {
+  .body { grid-template-columns: minmax(0, 1.25fr) minmax(350px, 0.95fr); gap: 22px; align-items: start; padding: 22px 2.4vw 48px; }
+  .side { grid-column: 1 / -1; }
+  .sheet { top: 14px; padding: 0; background: none; }
+  .sheet .paper { box-shadow: 0 2px 0 #5f9cc2, 0 18px 28px -20px #0a3452; }
+  .form { padding: 22px 24px 24px; }
+}
+@media (min-width: 1240px) {
+  .body { grid-template-columns: 250px minmax(0, 1.25fr) minmax(380px, 1fr); }
+  .side { grid-column: auto; }
+  .side { position: sticky; top: 14px; }
+  .list { display: grid; gap: 6px; max-height: calc(100vh - 110px); overflow: hidden auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ink { animation: none; } }

@@ -88,7 +88,11 @@ def why(check: Check) -> str:
         case "not_seen":
             return "without a tax ID and a number, nobody can tell if it arrived before"
         case "account" if facts.get("strange"):
-            return f"this is not the bank account on file: {', '.join(facts['strange'])}"
+            # Con la anotada al lado: si la cambian, el motivo es otro, y lo que ya se marcó no vale.
+            on_file, strange = facts.get("on_file"), ", ".join(facts["strange"])
+            if not on_file:
+                return f"there is no bank account on file, and the paper says {strange}"
+            return f"this is not the bank account on file ({on_file}): {strange}"
         case "account" if facts.get("why"):
             return "the paper names a bank account that cannot be read"
         case "account":
@@ -96,6 +100,42 @@ def why(check: Check) -> str:
         case "limit":
             return f"it is over {facts['sign_above']}"
     return check.rule
+
+
+def where(check: Check) -> list[str]:
+    """Qué datos hay que mirar por ese control, para marcarlos en la página y en el papel."""
+    match check.rule:
+        case "one_invoice" if check.facts.get("numbers"):
+            return ["number"]
+        case "complete" | "in_the_text":
+            return list(check.facts["missing"])
+        case "adds_up":
+            return ["net", "taxes", "total"]
+        case "dates":
+            why_not = check.facts["why"]
+            both = ["issued", "due"]
+            return {"due_before_issued": both, "not_a_date": both}.get(why_not, ["issued"])
+        case "supplier" if check.facts["why"] == "currency":
+            return ["currency"]
+        case "supplier":
+            return ["supplier", "tax_id"]
+        case "not_seen":
+            return ["tax_id", "number"]
+        case "account":
+            return ["account"]
+        case "limit":
+            return ["total"]
+    return []
+
+
+def explained(check: Check) -> dict:
+    """Un control para la página: si no pasó, con el motivo escrito y los datos que hay que mirar."""
+    failed = not check.ok
+    return {
+        **check._asdict(),
+        "why": clean(why(check)) if failed else None,
+        "fields": where(check) if failed else [],
+    }
 
 
 def reasons(case: Case, checks: Sequence[Check]) -> list[str]:

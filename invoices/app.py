@@ -4,24 +4,30 @@ Hay dos clases de visitas. n8n muestra una clave (`X-Api-Key`). La persona no, p
 trabaja ella sola: en su lugar se rechaza lo que venga de otra página o con otro nombre de servidor.
 
 - De n8n: `POST /api/invoices`, `/api/invoices/{id}/noticed` y `/loaded`, `GET /api/invoices/{id}/entry`
-  y `GET /api/pending`.
-- De la persona: `GET /api/invoices`, `/api/invoices/{id}` y `/pdf`; `POST /api/invoices/{id}/approve` y
-  `/reject`; `GET` y `POST /api/suppliers`, y `POST /api/suppliers/{id}/account`.
-- En texto, para abrir desde un aviso: `GET /invoices` y `/invoices/{id}`.
+  y `POST /api/daily-check`.
+- De la persona: `GET /api/desk`, `/api/invoices`, `/api/invoices/{id}` y `/pdf`; `POST
+  /api/invoices/{id}/check`, `/approve` y `/reject`; `GET` y `POST /api/suppliers`, y `POST
+  /api/suppliers/{id}/account`.
+- La página, que se abre desde un aviso: `/`, `/invoices` y `/invoices/{id}`. Si no está armada
+  (`npm run build` en `web/`), esas direcciones dan lo mismo en texto.
+- De la terminal (`inbox.py`): `GET /text/invoices` y `/text/invoices/{id}`.
 """
 
+import mimetypes
 import secrets
 from collections.abc import Callable, Sequence
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request, Response, UploadFile
-from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .checks import Supplier
+from .checks import Reading, Supplier
 from .desk import Desk, Refused
 from .store import STATES
 
@@ -31,6 +37,18 @@ HTTP = {"not_found": 404} | dict.fromkeys(
     ("unknown_reviewer", "cannot_use", "unconfirmed", "needs_a_reason"), 422
 )  # lo demás es 409: el caso ya no está como creía quien pidió
 RULES = "default-src 'none'; frame-ancestors 'none'"
+# La página corre y carga solo lo suyo. `blob:` es la hoja que dibuja ella misma, y `connect`, la API.
+PAGE_RULES = "; ".join(
+    [
+        "default-src 'none'",
+        *(f"{kind}-src 'self'" for kind in ("script", "style", "font", "connect", "worker")),
+        "img-src 'self' blob:",
+        *(f"{what} 'none'" for what in ("base-uri", "form-action", "frame-ancestors")),
+    ]
+)
+# En Windows, otro programa puede haber cambiado de qué clase es un .js, y así el navegador no lo corre.
+for ending in (".js", ".mjs"):
+    mimetypes.add_type("text/javascript", ending)
 
 
 def printable(text: str) -> str:
@@ -62,12 +80,26 @@ class Values(Strict):
     currency: _line(40) | None = None
     account: _line(60) | None = None
 
+    def changed(self) -> dict:
+        """Solo lo que mandaron, con los impuestos como los guarda una lectura."""
+        values = self.model_dump(exclude_unset=True)
+        if "taxes" in values:
+            values["taxes"] = tuple(values["taxes"])
+        return values
 
-class Approval(Strict):
-    by: _line(60)
+
+class Trial(Strict):
     version: int
     values: Values = Values()
+
+
+class Approval(Trial):
+    by: _line(60)
     confirmed: Annotated[list[_line(40)], Field(max_length=9)] = []
+    read: Annotated[
+        dict[_line(40), Annotated[str, Field(max_length=300)]], Field(max_length=9)
+    ] = {}
+    unseen: Annotated[list[Literal[*Reading._fields, "paper"]], Field(max_length=11)] = []
 
 
 class Rejection(Strict):
@@ -107,6 +139,7 @@ def create_app(
     api_key: str,
     ready: Callable[[], bool] = lambda: True,
     hosts: Sequence[str] = HOSTS,
+    page: Path | None = None,
 ) -> FastAPI:
     if len(api_key) < 20:
         raise ValueError("la clave de la API es muy corta: hay que generarla con make_keys.py")
@@ -126,7 +159,8 @@ def create_app(
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Content-Security-Policy"] = RULES
+        outside = request.url.path.startswith("/api/")  # el PDF lo escribió un desconocido
+        response.headers["Content-Security-Policy"] = RULES if outside else PAGE_RULES
         response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -176,6 +210,11 @@ def create_app(
 
     # --- La persona -------------------------------------------------------------------------
 
+    @app.get("/api/desk")
+    def about() -> dict:
+        """Quiénes firman y quién lee."""
+        return {"reviewers": desk.config.reviewers, "reader": desk.reader_name}
+
     @app.get("/api/invoices")
     def invoices(state: Literal[STATES] | None = None) -> list[dict]:
         return desk.rows([state] if state else STATES)
@@ -192,12 +231,16 @@ def create_app(
         name = f'inline; filename="case-{case_id}.pdf"'
         return Response(data, media_type="application/pdf", headers={"Content-Disposition": name})
 
+    @app.post("/api/invoices/{case_id}/check")
+    def check(case_id: int, body: Trial) -> dict:
+        """Cómo quedaría con esas correcciones. No guarda ni firma nada."""
+        return desk.try_out(case_id, body.version, body.values.changed())
+
     @app.post("/api/invoices/{case_id}/approve")
     def approve(case_id: int, body: Approval) -> dict:
-        values = body.values.model_dump(exclude_unset=True)
-        if "taxes" in values:
-            values["taxes"] = tuple(values["taxes"])
-        return desk.approve(case_id, body.by, body.version, values, body.confirmed)
+        fixed = body.values.changed()
+        ticked = (body.confirmed, body.read, body.unseen)
+        return desk.approve(case_id, body.by, body.version, fixed, *ticked)
 
     @app.post("/api/invoices/{case_id}/reject")
     def reject(case_id: int, body: Rejection) -> dict:
@@ -217,22 +260,36 @@ def create_app(
         desk.change_account(supplier_id, body.by, body.account)
         return {"id": supplier_id}
 
-    # --- En texto, hasta que esté la página ---------------------------------------------------
-
-    @app.get("/", include_in_schema=False)
-    def home() -> RedirectResponse:
-        return RedirectResponse("/invoices")
-
-    @app.get("/invoices", response_class=PlainTextResponse)
-    def list_as_text() -> str:
-        return desk.list_as_text()
-
-    @app.get("/invoices/{case_id}", response_class=PlainTextResponse)
-    def as_text(case_id: int) -> str:
-        return desk.summary(case_id)
-
     @app.get("/healthz")
     def healthz() -> dict:
         return {"ok": True, "reader": desk.reader_name, "ready": ready()}
 
+    built = page if page and (page / "index.html").is_file() else None
+    _serve_text(app, desk, ["/text/invoices"] if built else ["/text/invoices", "/invoices", "/"])
+    if built:
+        _serve_page(app, built)
     return app
+
+
+def _serve_page(app: FastAPI, page: Path) -> None:
+    @app.get("/", include_in_schema=False)
+    @app.get("/invoices", include_in_schema=False)
+    @app.get("/invoices/{case_id}", include_in_schema=False)
+    def the_page() -> FileResponse:
+        """Siempre la misma: qué factura mostrar lo mira ella en la dirección."""
+        return FileResponse(page / "index.html")
+
+    app.mount("/", StaticFiles(directory=page), name="page")
+
+
+def _serve_text(app: FastAPI, desk: Desk, paths: Sequence[str]) -> None:
+    def list_as_text() -> str:
+        return desk.list_as_text()
+
+    def as_text(case_id: int) -> str:
+        return desk.summary(case_id)
+
+    for path in paths:
+        app.get(path, response_class=PlainTextResponse)(list_as_text)
+        if path != "/":
+            app.get(f"{path}/{{case_id}}", response_class=PlainTextResponse)(as_text)

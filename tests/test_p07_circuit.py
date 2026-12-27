@@ -29,7 +29,7 @@ def test_every_image_has_a_fixed_version():
     images = re.findall(r"^\s+image: (\S+)", COMPOSE[0], re.MULTILINE)
     images.remove("invoice-inbox-api")  # la que se arma acá
     images += re.findall(r"^FROM (\S+)", (HERE / "Dockerfile").read_text("utf-8"), re.MULTILINE)
-    assert len(images) == 6
+    assert len(images) == 7
     assert all(re.search(r":\d+\.\d+", image) for image in images), images
 
 
