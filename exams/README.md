@@ -15,9 +15,8 @@ reader took it.
 
 Each line has the right answers, the day the invoice "arrived", what had arrived before it, and the SHA-256 of its
 PDF. The PDFs are not in the repo: `get_data.py` downloads the public ones and `make_samples.py` draws ours.
-`check_exam.py` tells you whether you have the same exam, without showing any of it. The drawings come out the same
-every time with the pinned versions on Windows; it has not been tried on other systems yet, and the scans hold a
-compressed image that could come out different.
+`check_exam.py` tells you whether you have the same exam, without showing any of it. With the pinned versions, the
+drawings come out byte for byte the same on Windows and on Linux.
 
 ## Where the invoices come from
 

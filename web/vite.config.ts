@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vitest/config";
 
 const PDFJS = "node_modules/pdfjs-dist/";
+const SITE = "https://lucas-arce6.github.io/invoice-inbox/"; // donde la publica GitHub Pages
 
 /** Lo que pdf.js pide aparte: las letras que un PDF puede no traer, y cómo abrir las fotos de los
  *  escáneres. En `npm run dev` salen directo de `node_modules`. */
@@ -39,11 +40,40 @@ function samples(): Plugin {
   };
 }
 
+/** Lo que se ve al compartir el link de la demo: el título, la descripción y una foto. */
+function shareCard(): Plugin {
+  return {
+    name: "share-card",
+    apply: "build",
+    transformIndexHtml: (html) => {
+      const title = /<title>(.+)<\/title>/.exec(html)![1]!;
+      const description = /<meta name="description" content="([^"]+)"/.exec(html)![1]!;
+      const card = {
+        "og:type": "website",
+        "og:url": SITE,
+        "og:title": title,
+        "og:description": description,
+        "og:image": `${SITE}preview.png`,
+        "twitter:card": "summary_large_image",
+      };
+      return Object.entries(card).map(([name, content]) => ({
+        tag: "meta",
+        attrs: { [name.startsWith("og:") ? "property" : "name"]: name, content },
+        injectTo: "head",
+      }));
+    },
+    generateBundle() {
+      const source = readFileSync("../docs/media/preview.png");
+      this.emitFile({ type: "asset", fileName: "preview.png", source });
+    },
+  };
+}
+
 // La página de verdad vive en la raíz de la API, que es quien la entrega. La demo tiene que andar en
 // cualquier carpeta de cualquier servidor de archivos.
 export default defineConfig(({ mode }) => ({
   base: mode === "demo" ? "./" : "/",
-  plugins: [pdfFiles(), ...(mode === "demo" ? [samples()] : [])],
+  plugins: [pdfFiles(), ...(mode === "demo" ? [samples(), shareCard()] : [])],
   test: { css: true }, // sin esto Vitest vacía los estilos, y un test los lee
   // `npm run dev` es para tocar la página: le pide los datos a la API, que corre aparte.
   server: { proxy: { "/api": { target: "http://127.0.0.1:8070", changeOrigin: true } } },

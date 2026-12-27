@@ -77,7 +77,7 @@ escritorio con una nota que dice qué le llamó la atención.
   Docker propia. Su API permite crear facturas de proveedor y agregarles renglones.
 - **Correo de prueba:** [GreenMail](https://github.com/greenmail-mail-test/greenmail), libre (Apache 2.0), hace
   de servidor de correo adentro de la compu, sin cuentas. n8n lee la casilla y baja los adjuntos.
-- **El modelo:** Qwen3.5-4B (Apache 2.0) ya está bajado y anduvo en la placa en el proyecto anterior.
+- **El modelo:** Qwen3.5-4B (Apache 2.0) entra en la placa: ya se probó.
 - **Telegram queda afuera:** para apretar "aprobar" desde el teléfono, n8n tendría que tener una dirección
   pública en internet.
 - **Confirmado con facturas de muestra** (después de la aprobación): los seis diseños traen impresos todos los datos
@@ -86,23 +86,18 @@ escritorio con una nota que dice qué le llamó la atención.
   cuánto tarda por factura y cuánta memoria usa todo prendido a la vez.
 
 ## Restricciones
-- Python 3.13, Windows 11, 16 GB de RAM. El modelo corre en la RTX 2060 (6 GB, fp16), fuera de Docker. No
-  puede estar prendido a la vez que el del proyecto anterior: no entran los dos en la placa.
+- Python 3.13, Windows 11, 16 GB de RAM. El modelo corre en la RTX 2060 (6 GB, fp16), fuera de Docker.
 - **Dependencias nuevas de Python:** pypdf 7.4.2 (leer el PDF, licencia BSD), reportlab 5.2.0 (dibujar nuestras
   facturas, BSD) y python-multipart 0.0.37 (recibir archivos, Apache 2.0). FastAPI, SQLAlchemy, psycopg, PyTorch
-  y transformers ya están. Para la página, las mismas del proyecto anterior: React, Vite, TypeScript y Vitest.
+  y transformers ya están. Para la página: React, Vite, TypeScript y Vitest.
 - **Imágenes de Docker:** n8n, Postgres, GreenMail, Dolibarr y MariaDB (la base que pide Dolibarr). Es
   alrededor de 1 GB de descarga. Todas con versión fija.
 - **Datos:** 180 facturas sueltas de IDSEM (menos de 100 MB), fuera de git.
-- **Aprobar este diseño es el OK** para instalar esas dependencias, bajar esas imágenes y facturas, y crear el
-  repo **privado** `Lucas-Arce6/invoice-inbox` (nombre provisorio). **No** es el OK para pasar a `main`, crear
-  cuentas en internet ni publicar nada.
 - **US$ 0:** ninguna pieza pide tarjeta ni es una prueba con vencimiento.
 - Carpeta autocontenida `invoice-inbox/`, con tests `test_p07_<tema>.py` en CPU, sin internet, sin
   Docker y en menos de un minuto. Los que usan el modelo o el circuito de verdad se corren a pedido.
 - Lo que ve quien visita el repo, en inglés; comentarios y documentos del taller, en castellano.
-- Un hilo y un PR por etapa, revisión del agente `revisor` y merge con el OK de Lucas. Cada etapa cierra con un
-  resumen corto. No se toca nada del proyecto anterior, que sigue abierto en su propia rama.
+- Un PR por etapa, revisión del agente `revisor` y merge con el OK de Lucas.
 
 ## Enfoques considerados
 **1. Quién dirige** (Claude eligió y se lo explicó a Lucas)

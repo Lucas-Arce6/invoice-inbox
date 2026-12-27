@@ -12,7 +12,16 @@ from datetime import date
 from decimal import Decimal
 from typing import NamedTuple
 
-from .values import MONTHS, ValueProblem, amount, currency, date_of, number_key, same_text
+from .values import (
+    MONTHS,
+    SYMBOL,
+    ValueProblem,
+    amount,
+    currency,
+    date_of,
+    number_key,
+    same_text,
+)
 
 RULES = (
     "one_invoice",  # es una factura, y una sola
@@ -184,6 +193,22 @@ def check_complete(values: dict[str, list[str]]) -> Check:
 
 # 3. Cada dato está en el papel
 
+# Las formas de escribir que un importe resta: "- $ 10", "(-) 10", "10-", "(10)". Lo que hay a cada lado de él.
+# El mismo guion también separa palabras. Adelante no se sabe ("Honorarios - $ 10") y lo mira una persona;
+# atrás resta solo si está pegado: "10 - Contado" no es un signo.
+MINUS_BEFORE = re.compile(rf"(?:-|\(-\)) ?(?:{SYMBOL} ?)?$")
+MINUS_AFTER = re.compile(rf"(?: ?{SYMBOL})?(?:-(?!\d)| ?\(-\))")
+OPENS = re.compile(rf"\( ?(?:{SYMBOL} ?)?$")
+CLOSES = re.compile(rf" ?(?:{SYMBOL} ?)?\)")
+
+
+def is_negative(flat: str, start: int, end: int) -> bool:
+    """Si el importe que está en ese lugar del papel lleva un signo menos que la lectura no trae."""
+    before, after = flat[max(0, start - 12) : start], flat[end : end + 12]
+    if MINUS_BEFORE.search(before) or MINUS_AFTER.match(after):
+        return True
+    return OPENS.search(before) is not None and CLOSES.match(after) is not None
+
 
 def appears(value: str, flat: str, is_amount: bool = False) -> bool:
     """Si el dato está en el papel, entero: "10,00" no está en "110,00", ni "1207" en "0003-1207"."""
@@ -196,9 +221,8 @@ def appears(value: str, flat: str, is_amount: bool = False) -> bool:
         after = r"(?![A-Z0-9])(?![.,/-]\d)"
     if value.strip() == "$":  # el de "US$" y "U$S" es otra moneda
         before, after = r"(?<![A-Z])", r"(?![A-Z])"
-    if is_amount:  # se perdió el signo menos
-        before += r"(?<!-)(?<!-\$)(?<!-\$ )"
-    return re.search(before + pattern + after, flat) is not None
+    places = re.finditer(before + pattern + after, flat)
+    return any(not is_amount or not is_negative(flat, *place.span()) for place in places)
 
 
 def check_in_the_text(values: dict[str, list[str]], flat: str) -> Check:

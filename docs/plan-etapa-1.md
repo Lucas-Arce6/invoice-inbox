@@ -30,8 +30,7 @@ nota. Los programas (`get_data.py`, `make_samples.py`, `check_exam.py`, `practic
 - **El texto** tiene entre 4.800 y 11.400 letras por factura.
 
 ## Restricciones globales
-- Todo en `invoice-inbox/`; nada importa de otros proyectos. Se trabaja en el worktree
-  `.claude/worktrees/p07-facturas`, con el `.venv` de la carpeta principal. No tocar archivos del P6.
+- Todo en `invoice-inbox/`; nada importa de otros proyectos.
 - **No leer el texto de los diseños 3, 5 y 6**, ni para arreglar un error: son del examen. De sus muestras se vieron
   solo los códigos y los valores de `Invoice0001`, que por eso queda afuera de los sorteos.
 - Las reglas a mano se terminan (commit) **antes** de dibujar los proveedores del examen. En esta etapa ningún lector
@@ -57,7 +56,7 @@ nota. Los programas (`get_data.py`, `make_samples.py`, `check_exam.py`, `practic
 ## Tareas
 
 ### Tarea 1: entender importes, fechas y números (`invoices/values.py`)
-**Archivos:** crear también `invoices/__init__.py`, `conftest.py` (cada test en su carpeta temporal, como en el P6),
+**Archivos:** crear también `invoices/__init__.py`, `conftest.py` (cada test en su carpeta temporal),
 `pyproject.toml`, `requirements.txt`, `LICENSE` (MIT), `.gitignore`, `README.md`; test `tests/test_p07_values.py`.
 
 **Produce:** `ValueProblem(ValueError)`; `amount(raw: str) -> Decimal`; `date_of(raw: str) -> date`;
@@ -195,4 +194,4 @@ traps_leaked)`; `score(cases, reader, suppliers, config, with_checks: bool) -> d
   en `.vscode/launch.json` ("Facturas: la nota de las reglas a mano").
 - [x] Sumar `"p07_facturas": "invoice-inbox"` a `herramientas/exportar.py`, crear el repo privado
   `Lucas-Arce6/invoice-inbox`, exportar, rama `etapa-1` y PR. Antes de subir, confirmar que no viaje ningún PDF.
-- [x] Resumen corto para Lucas: qué se construyó, la nota de las reglas a mano y cómo quedó el examen.
+- [x] Resumen corto: qué se construyó, la nota de las reglas a mano y cómo quedó el examen.

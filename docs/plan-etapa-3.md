@@ -28,7 +28,7 @@ SQLAlchemy 2.1.10, psycopg 3.3.11, httpx 0.29.0 y python-multipart 0.0.37. **Nin
 - Memoria sin el modelo: menos de 1 GB entre todas las piezas.
 
 ## Restricciones globales
-- Todo en `invoice-inbox/`, en este worktree. Tests `tests/test_p07_<tema>.py` en CPU, sin internet, sin Docker,
+- Todo en `invoice-inbox/`. Tests `tests/test_p07_<tema>.py` en CPU, sin internet, sin Docker,
   todo el P7 en menos de un minuto. El circuito de verdad se prueba a pedido con `try_circuit.py`.
 - **El examen no se toca ni se vuelve a rendir.** El arreglo del control del número se mide solo con práctica; la nota
   sigue siendo 46 de 150, aunque `grade_exam.py` dé otra cosa con el control nuevo.
@@ -148,7 +148,7 @@ resumen en texto al que llevan los avisos, hasta que la etapa 4 ponga la página
 - [x] README (cómo se prende, el dibujo del circuito, qué pasa si algo se cae), `docs/experiments/p07_circuito.md` con los
   resultados, botones en `.vscode/launch.json`, `requirements*.txt`, `.github/workflows/tests.yml` con Postgres.
 - [x] Tests, `ruff`, revisión del agente `revisor` y arreglos. Exportar y PR `etapa-3` en `invoice-inbox` (privado).
-- [x] PROGRESO, ROADMAP y memoria. El merge espera el OK de Lucas.
+- [x] Merge, con el OK de Lucas.
 
 ## Lo que cambió al construirlo
 - **Un PDF, una ejecución.** El flujo 1 se llama a sí mismo una vez por PDF, en vez de juntar los errores al final:

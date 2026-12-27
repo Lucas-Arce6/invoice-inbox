@@ -214,9 +214,52 @@ def test_part_of_a_bigger_number_does_not_count(field, value):
     assert "in_the_text" in stopped(reading=GOOD._replace(**{field: value}))
 
 
-def test_a_lost_minus_sign_is_noticed():
-    text = TEXT.replace("Total $ 121.000,00", "Total $ -121.000,00")
-    assert "in_the_text" in stopped(text=text)
+@pytest.mark.parametrize(
+    "printed",
+    [
+        "$ -121.000,00",
+        "-$ 121.000,00",
+        "- 121.000,00",
+        "$ - 121.000,00",
+        "- $ 121.000,00",
+        "−121.000,00",  # el signo menos de verdad, que no es el guion
+        "$ 121.000,00-",
+        "121.000,00 $-",
+        "(121.000,00)",
+        "($ 121.000,00)",
+        "$ (121.000,00)",
+        "( 121.000,00 )",
+        "(-) $ 121.000,00",
+        "$ (-) 121.000,00",
+        "$ 121.000,00 (-)",
+        "121.000,00 $ (-)",
+        "(-) EUROS 121.000,00",
+    ],
+)
+@pytest.mark.parametrize("read", ["121.000,00", "$ 121.000,00"])
+def test_a_lost_minus_sign_is_noticed(printed, read):
+    text = TEXT.replace("$ 121.000,00", printed)
+    assert "in_the_text" in stopped(text=text, reading=GOOD._replace(total=read))
+
+
+@pytest.mark.parametrize(
+    "printed",
+    [
+        "(IVA incluido) $ 121.000,00",
+        "$ 121.000,00 (pesos)",
+        "(en pesos: $ 121.000,00)",
+        "$ 121.000,00 - Contado",
+        "$ 121.000,00 $ - Pagado",
+        "$ 121.000,00 (- 30 días)",
+        "a 30 días- Total $ 121.000,00",
+    ],
+)
+def test_a_dash_or_a_bracket_that_is_not_a_sign_is_fine(printed):
+    assert stopped(text=TEXT.replace("$ 121.000,00", printed)) == []
+
+
+def test_the_same_amount_without_the_minus_somewhere_else_counts():
+    assert stopped(text=TEXT + "Saldo anterior: (121.000,00)") == []
 
 
 def test_text_broken_in_two_lines_is_found():

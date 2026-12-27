@@ -80,11 +80,16 @@ export function plain(raw: string): string {
 
 const escaped = (raw: string) => raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Entero, como lo pide el control: "10,00" no está en "110,00", ni "1207" en "0003-1207". */
+/** Entero, como lo pide el control: "10,00" no está en "110,00", ni "1207" en "0003-1207". Tampoco lo que
+ *  se está escribiendo: "27/" no está en "27/12/2026". */
 function whole(pattern: string, value: string): RegExp {
   if (value === "$") return /(?<![A-Z])\$(?![A-Z])/g;
   const before = /^[A-Z0-9]/.test(value) ? "(?<![A-Z0-9])(?<!\\d[.,/-])" : "";
-  const after = /[A-Z0-9]$/.test(value) ? "(?![A-Z0-9])(?![.,/-]\\d)" : "";
+  const after = /[A-Z0-9]$/.test(value)
+    ? "(?![A-Z0-9])(?![.,/-]\\d)"
+    : /\d[.,/-]$/.test(value)
+      ? "(?!\\d)"
+      : "";
   return new RegExp(before + pattern + after, "g");
 }
 

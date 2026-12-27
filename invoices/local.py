@@ -96,7 +96,7 @@ class LocalModel:
         if free < config.free_mb:
             raise GpuFull(
                 f"La placa tiene {free} MB libres y hacen falta {config.free_mb}: cerrá lo que la "
-                "esté usando (¿la mesa de ayuda del proyecto anterior?)."
+                "esté usando."
             )
         self.torch, self.config = torch, config
         self.out_of_memory, self.empty_cache = torch.cuda.OutOfMemoryError, torch.cuda.empty_cache

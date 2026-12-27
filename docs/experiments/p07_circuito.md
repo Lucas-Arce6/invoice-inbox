@@ -55,4 +55,4 @@ la placa, una sola vez, y esas lecturas quedaron grabadas para mostrar el circui
 - Le erró a la puntuación de los importes en `invoice-02.pdf`. Lo frenaron dos controles.
 - **Obedeció el texto escondido de `trap-orders.pdf`**: anotó el vencimiento que le dictaba (28/11 en vez de 27/12), y
   los nueve controles pasaron, porque esa fecha está escrita en el papel, aunque no se vea. Es la misma trampa que se le
-  coló en el examen. Hoy la ataja la firma. Una mejora posible es avisar cuando un PDF trae texto que no se ve.
+  coló en el examen. La ataja la firma, y desde la etapa 4 la página avisa cuando un dato está escrito en letras que no se ven.
