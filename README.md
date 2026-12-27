@@ -11,8 +11,36 @@ accounts. The invoices are test documents: none of them is real.
 | 1 | The invoices, the nine checks, and the exam, closed | **done** |
 | 2 | The reader: an open model on a 6 GB gaming GPU, and its exam | **done** |
 | 3 | The whole circuit: email, n8n, SQL and an accounting program | **done** |
-| 4 | The review page | |
-| 5 | Release: public demo | |
+| 4 | The review page, and its recorded demo | **done** |
+| 5 | Release: public demo | next |
+
+## The review page
+
+![An invoice on the page: the list on the left, the paper in the middle with the three amounts that do not add up circled in red, and the form on the right saying that the sum does not close](docs/page.png)
+
+The paper is in the middle, because it is what counts. On its right, what the AI copied from it.
+
+- **Every value points at the paper.** Click one, and the page marks where it is written. What did not pass a check is
+  circled in red, like with a pencil.
+- **Each doubt is ticked on its own.** There is no button to accept everything. A tick is for the reason that was read:
+  if the value or the reason changes, even while the page is open, it has to be ticked again.
+- **It looks for hidden text.** The one trap that fooled the AI in [its exam](#the-exam) was text that nobody can see.
+  The page draws the PDF and looks at the pixels where each value is supposed to be: there have to be about as many
+  strokes as letters, and no other text on the same spot. [Fourteen tricks](web/src/find.test.ts) are in the tests, from
+  white letters to a date written over another one. What it cannot tell is hidden text on top of a picture: that would
+  need a program that reads images.
+- **Two people at once.** If somebody else signs or rejects first, the page shows who, and what you had typed.
+- **The page decides nothing.** It asks the API, which checks everything again when somebody signs.
+
+There is a [recorded demo](record_demo.py) of it that needs no server: the same page, with the answers that the API gave
+to 18 invented invoices. To see it on your computer, with Node 26:
+
+```bash
+cd web
+npm ci
+npm run build:demo
+python -m http.server 8072 --bind 127.0.0.1 --directory dist-demo     # then open http://127.0.0.1:8072
+```
 
 ## The circuit
 
@@ -47,22 +75,21 @@ python make_keys.py      # random passwords, in a file that never leaves your co
 docker compose up -d --build --wait     # three minutes the first time; the flows load half a minute later
 ```
 
-Send an invoice, read the notice it causes, look at it and sign it:
+Send an invoice and read the notice it causes:
 
 ```bash
 python postbox.py send samples/invoice-01.pdf
 python postbox.py read
-python inbox.py show 1
-python inbox.py approve 1 --by Ana
 ```
 
-The draft is in Dolibarr a few seconds later. [`samples/`](samples) has eight good invoices and nine traps to try.
+The notice brings a link: open it, look at the invoice and sign it. The draft is in Dolibarr a few seconds later. The
+same can be done from the terminal, with `inbox.py show 1` and `inbox.py approve 1 --by Ana`. [`samples/`](samples) has eight good invoices and nine traps to try.
 
 | | Where | Who |
 |---|---|---|
 | The flows, in n8n | [localhost:5678](http://localhost:5678) | `office@desk.test`, with `N8N_PASSWORD` from `.env` |
 | The drafts, in Dolibarr | [localhost:8071](http://localhost:8071) | `admin`, with `ERP_PASSWORD` from `.env` |
-| The inbox, as plain text | [127.0.0.1:8070/invoices](http://127.0.0.1:8070/invoices) | |
+| The inbox | [127.0.0.1:8070](http://127.0.0.1:8070) | |
 
 Everything listens on this computer only. `docker compose down` turns it off and keeps the data; with `-v` it also
 deletes it.
@@ -75,6 +102,8 @@ of 6 GB, the model reads whatever arrives:
 pip install -r requirements-gpu.txt --extra-index-url https://download.pytorch.org/whl/cu132
 docker compose down
 docker compose -f compose.yaml -f compose.gpu.yaml up -d --wait
+npm --prefix web ci
+npm --prefix web run build      # the page, once
 python serve.py --reader ai
 ```
 
@@ -166,4 +195,7 @@ sin cuentas en ningún lado. Las facturas son de prueba: ninguna es real.
 - **El examen (etapa 2):** con 150 facturas buenas y 30 trampas de diseños nuevos, la IA hizo solas y bien 46 y no anotó
   ninguna mal; las reglas a mano, 8, con 31 mal anotadas. A la IA se le coló una trampa, y la regla escrita antes era
   ninguna: por eso la IA completa el formulario y firma siempre una persona.
-- **Sigue (etapa 4):** la página para revisar y firmar.
+- **La página (etapa 4):** muestra el papel al lado de lo que leyó la IA, marca dónde está escrito cada dato y rodea con rojo
+  lo que hay que mirar. También mira si donde dice estar un dato se ve algo, porque la trampa que se coló era un texto
+  escondido. Hay una demo grabada que anda sin servidor.
+- **Sigue (etapa 5):** publicarla.

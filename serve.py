@@ -26,6 +26,7 @@ from invoices.readers import READERS, SAMPLES, Later, open_one
 from invoices.store import Store
 
 KEYS = Path(__file__).parent / ".env"
+PAGE = Path(__file__).parent / "web" / "dist"  # la arma `npm run build`, en web/
 log = logging.getLogger("inbox")
 
 
@@ -91,7 +92,7 @@ def main() -> None:
         mailbox=lambda: attached(mailbox(values)),
     )
     reader.then(lambda: log.info("Lector listo. Quedaban %s sin leer.", desk.catch_up()))
-    app = create_app(desk, values["INBOX_API_KEY"], lambda: reader.ready)
+    app = create_app(desk, values["INBOX_API_KEY"], lambda: reader.ready, page=PAGE)
     uvicorn.run(app, host=args.host, port=args.port, log_level="info", access_log=False)
 
 

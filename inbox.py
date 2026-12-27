@@ -111,9 +111,9 @@ def run(args: argparse.Namespace, client: httpx.Client) -> str:
     """Hace lo pedido y devuelve qué mostrar."""
     match args.action:
         case None | "list":
-            return visible(ask(client, "GET", "/invoices").text)
+            return visible(ask(client, "GET", "/text/invoices").text)
         case "show":
-            return visible(ask(client, "GET", f"/invoices/{args.id}").text)
+            return visible(ask(client, "GET", f"/text/invoices/{args.id}").text)
         case "remind":
             key = {"X-Api-Key": settings()["HOOK_KEY"]}
             httpx.post(REMINDER, headers=key, timeout=20).raise_for_status()

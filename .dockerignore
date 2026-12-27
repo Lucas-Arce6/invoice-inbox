@@ -4,4 +4,8 @@
 !samples/
 !serve.py
 !requirements-docker.txt
+!web/
+web/node_modules/
+web/dist/
+web/dist-demo/
 **/__pycache__/

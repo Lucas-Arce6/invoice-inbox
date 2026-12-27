@@ -13,3 +13,8 @@ build/
 # Las claves del circuito. El ejemplo, vacío, sí va
 .env
 !.env.example
+
+# La página: lo que se instala y lo que se arma
+web/node_modules/
+web/dist/
+web/dist-demo/

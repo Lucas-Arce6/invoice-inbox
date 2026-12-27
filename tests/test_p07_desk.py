@@ -12,10 +12,11 @@ from test_p07_erp import SAVED
 from test_p07_review import draw
 
 from invoices.apart import Pages
-from invoices.checks import Supplier
+from invoices.checks import Check, Supplier
 from invoices.desk import CHECKS, Desk, DeskConfig, Refused, settle
 from invoices.pdf import read_pdf
 from invoices.store import NumberTaken
+from invoices.words import where
 
 PDF = draw(TEXT)
 WRONG_SUM = draw(TEXT.replace("Total $ 121.000,00", "Total $ 112.000,00"))
@@ -234,6 +235,39 @@ def test_a_failed_check_has_to_be_confirmed_by_name(desk):
     assert case["history"][-1]["facts"]["confirmed"] == ["adds_up"]
 
 
+def test_confirming_a_reason_does_not_confirm_another_one(desk):
+    """Marcó el control por un motivo, y mientras tanto el motivo pasó a ser otro."""
+    case_id = arrive(desk, WRONG_SUM)["id"]
+    trial = desk.try_out(case_id, 1, {})
+    read = {check["rule"]: check["why"] for check in trial["checks"] if not check["ok"]}
+    old = read | {"adds_up": "the total was another one"}
+    error = refused(desk.approve, case_id, "Ana", 1, {}, ["adds_up"], old)
+    assert error.reason == "unconfirmed" and error.facts == {"rules": ["adds_up"]}
+    assert desk.approve(case_id, "Ana", 1, {}, ["adds_up"], read)["state"] == "approved"
+
+
+def test_changing_the_account_on_file_undoes_what_was_ticked(desk):
+    """Dio por buena una cuenta distinta de la anotada, y mientras tanto la anotada pasó a ser otra."""
+    desk.change_account(1, "Ana", "0000099900000000000001")
+    case_id = arrive(desk)["id"]
+
+    def reasons_now():
+        checks = desk.try_out(case_id, 1, {})["checks"]
+        return {check["rule"]: check["why"] for check in checks if not check["ok"]}
+
+    before = reasons_now()
+    assert "0000099900000000000001" in before["account"] and SUPPLIER.account in before["account"]
+    desk.change_account(1, "Bruno", "0000099900000000000002")
+    assert refused(desk.approve, case_id, "Ana", 1, {}, ["account"], before).reason == "unconfirmed"
+    signed = desk.approve(case_id, "Ana", 1, {}, ["account"], reasons_now())
+    assert signed["state"] == "approved"
+
+
+def test_what_the_page_could_not_see_stays_in_the_history(desk):
+    case = desk.approve(arrive(desk)["id"], "Ana", 1, unseen=["due"])
+    assert case["history"][-1]["facts"]["unseen"] == ["due"]
+
+
 def test_a_correction_goes_through_the_checks_again(desk):
     """Corrigió el total, pero ese importe no está en el papel: eso también lo tiene que asumir."""
     case_id = arrive(desk, WRONG_SUM)["id"]
@@ -271,7 +305,7 @@ def test_an_unknown_supplier_is_added_first(desk):
     assert desk.show(case_id)[
         "reasons"
     ] == [  # ahora se la puede comparar, y no tiene cuenta anotada
-        f"this is not the bank account on file: {SUPPLIER.account}"
+        f"there is no bank account on file, and the paper says {SUPPLIER.account}"
     ]
     assert desk.approve(case_id, "Ana", 1, {}, ["account"])["state"] == "approved"
 
@@ -305,6 +339,85 @@ def test_what_cannot_be_understood_cannot_be_signed(desk, field, value):
     everything = [check["rule"] for check in desk.show(case_id)["checks"]]
     error = refused(desk.approve, case_id, "Ana", 1, {field: value}, everything)
     assert error.reason == "cannot_use" and error.facts == {"field": field}
+
+
+def test_trying_changes_nothing(desk):
+    """Mientras la persona escribe, la página pregunta cómo quedaría. Eso no es firmar."""
+    case_id = arrive(desk, WRONG_SUM)["id"]
+    before = desk.show(case_id)
+    tried = desk.try_out(case_id, 1, {"total": "121.000,00"})
+    assert [check["rule"] for check in tried["checks"] if not check["ok"]] == ["in_the_text"]
+    assert desk.show(case_id) == before and desk.sent == []
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {},
+        {"total": "121.000,00"},
+        {"taxes": ("12.000,00",)},
+        {"supplier": "Nadie S.A."},
+        {"net": "cien mil"},
+        {"number": "%"},
+    ],
+)
+def test_trying_says_what_signing_would_say(desk, values):
+    case_id = arrive(desk, WRONG_SUM)["id"]
+    tried = desk.try_out(case_id, 1, values)
+    failed = [check["rule"] for check in tried["checks"] if not check["ok"]]
+    if tried["blocked"]:
+        error = refused(desk.approve, case_id, "Ana", 1, values, failed)
+        assert {"reason": error.reason, **error.facts} == tried["blocked"]
+    else:
+        error = refused(desk.approve, case_id, "Ana", 1, values)
+        assert error.facts == {"rules": failed}
+        assert desk.approve(case_id, "Ana", 1, values, failed)["state"] == "approved"
+
+
+def test_a_repeat_is_blocked_and_names_the_first(desk):
+    first, second = arrive(desk), arrive(desk, mail_id="<2@supplier.test>")
+    blocked = {"reason": "repeated", "case": str(first["id"])}
+    assert desk.try_out(second["id"], 1, {})["blocked"] == blocked
+
+
+def test_only_a_waiting_case_can_be_tried(desk):
+    case_id = arrive(desk)["id"]
+    assert refused(desk.try_out, case_id, 2, {}).reason == "changed"
+    desk.approve(case_id, "Ana", 1)
+    assert refused(desk.try_out, case_id, 1, {}).reason == "not_waiting"
+    assert refused(desk.try_out, 99, 1, {}).reason == "not_found"
+
+
+def test_every_failed_check_says_why_and_where(desk):
+    case = desk.show(arrive(desk, WRONG_SUM)["id"])
+    failed = [check for check in case["checks"] if not check["ok"]]
+    assert [check["why"] for check in failed] == case["reasons"]
+    assert failed[0]["fields"] == ["net", "taxes", "total"]
+    assert all(
+        check["why"] is None and not check["fields"] for check in case["checks"] if check["ok"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("check", "fields"),
+    [
+        (Check("one_invoice", False, {"paper": "REMITO"}), []),
+        (Check("one_invoice", False, {"photos": [2]}), []),
+        (Check("one_invoice", False, {"numbers": ["1-1", "1-2"]}), ["number"]),
+        (Check("complete", False, {"missing": ["net"]}), ["net"]),
+        (Check("in_the_text", False, {"missing": ["due", "total"]}), ["due", "total"]),
+        (Check("adds_up", False, {}), ["net", "taxes", "total"]),
+        (Check("dates", False, {"why": "too_old"}), ["issued"]),
+        (Check("dates", False, {"why": "due_before_issued"}), ["issued", "due"]),
+        (Check("supplier", False, {"why": "currency"}), ["currency"]),
+        (Check("supplier", False, {"why": "unknown"}), ["supplier", "tax_id"]),
+        (Check("not_seen", False, {"case": 1}), ["tax_id", "number"]),
+        (Check("account", False, {}), ["account"]),
+        (Check("limit", False, {"sign_above": "1000"}), ["total"]),
+    ],
+)
+def test_every_rule_points_at_what_to_look(check, fields):
+    assert where(check) == fields
 
 
 def test_who_signs_is_on_the_list(desk):

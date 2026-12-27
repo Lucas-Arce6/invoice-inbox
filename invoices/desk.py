@@ -33,7 +33,7 @@ from .pdf import PdfProblem
 from .review import is_text
 from .store import Case, Final, NumberTaken, Store
 from .values import ValueProblem, amount, currency, date_of, same_text
-from .words import clean, notice, reasons, reminder, summary, title
+from .words import clean, explained, notice, reasons, reminder, summary, title
 
 log = logging.getLogger(__name__)
 
@@ -168,6 +168,19 @@ class Desk:
 
     # --- Lo que hace la persona -----------------------------------------------------------------
 
+    def try_out(self, case_id: int, version: int, values: Mapping[str, object]) -> dict:
+        """Cómo quedaría con esas correcciones, sin guardar nada. `blocked` es lo que no se arregla
+        confirmando: con eso no se puede firmar."""
+        case = self._waiting(case_id, version)
+        reading = (case.reading or EMPTY)._replace(**values)
+        checks = self.checks(case, reading)
+        blocked = None
+        try:
+            settle(reading, *self._supplier_to_sign(reading, checks))
+        except Refused as error:
+            blocked = {"reason": error.reason, **error.facts}
+        return {"checks": [explained(check) for check in checks], "blocked": blocked}
+
     def approve(
         self,
         case_id: int,
@@ -175,23 +188,28 @@ class Desk:
         version: int,
         values: Mapping[str, object] | None = None,
         confirmed: Collection[str] = (),
+        read: Mapping[str, str] | None = None,
+        unseen: Collection[str] = (),
     ) -> dict:
-        """La firma. `values` son las correcciones, y `confirmed`, los controles que asume quien firma."""
+        """La firma. `values` son las correcciones, y `confirmed`, los controles que asume quien firma.
+
+        `read` es el motivo que leyó en cada uno: si mientras tanto pasó a ser otro, no vale. `unseen`
+        son los datos que la página no pudo ver en el papel: queda anotado que igual los dio por buenos.
+        """
         self._known(by)
         case = self._waiting(case_id, version)
         values = values or {}
         reading = (case.reading or EMPTY)._replace(**values)
         checks = self.checks(case, reading)
-        failed = {check.rule: check for check in checks if not check.ok}
-        if "not_seen" in failed and "case" in failed["not_seen"].facts:
-            raise Refused("repeated", case=failed["not_seen"].facts["case"])
-        suppliers = self.store.suppliers()
-        supplier = find_supplier(reading, suppliers.values())
-        if supplier is None:
-            raise Refused("unknown_supplier")
-        if left := [rule for rule in failed if rule not in confirmed]:
+        failed = {check.rule: explained(check)["why"] for check in checks if not check.ok}
+        supplier_id, supplier = self._supplier_to_sign(reading, checks)
+        read = read or {}
+        if left := [
+            rule
+            for rule, now in failed.items()
+            if rule not in confirmed or read.get(rule, now) != now
+        ]:
             raise Refused("unconfirmed", rules=left)
-        supplier_id = next(key for key, one in suppliers.items() if one is supplier)
         final = settle(reading, supplier_id, supplier)
         before = (case.reading or EMPTY)._asdict()
         fixed = {
@@ -200,6 +218,8 @@ class Desk:
             if before[name] != value
         }
         facts = {"fixed": fixed, "confirmed": sorted(failed)}
+        if unseen:
+            facts["unseen"] = list(unseen)
         try:
             signed = self.store.approve(case_id, version, by, reading, checks, final, facts)
         except NumberTaken:
@@ -255,7 +275,7 @@ class Desk:
             "version": case.version,
             "read_by": case.read_by,
             "reading": case.reading._asdict() if case.reading else None,
-            "checks": [check._asdict() for check in checks],
+            "checks": [explained(check) for check in checks],
             "final": case.final._asdict() if case.final else None,
             "erp_id": case.erp_id,
             "history": [event._asdict() for event in case.history],
@@ -319,6 +339,18 @@ class Desk:
         if case.version != version:
             raise Refused("changed")
         return case
+
+    def _supplier_to_sign(self, reading: Reading, checks: Sequence[Check]) -> tuple[int, Supplier]:
+        """La ficha a la que se le carga. Una repetida, o alguien sin ficha, no se firma aunque la
+        persona lo confirme."""
+        for check in checks:
+            if check.rule == "not_seen" and "case" in check.facts:
+                raise Refused("repeated", case=check.facts["case"])
+        suppliers = self.store.suppliers()
+        supplier = find_supplier(reading, suppliers.values())
+        if supplier is None:
+            raise Refused("unknown_supplier")
+        return next(key for key, one in suppliers.items() if one is supplier), supplier
 
     def _known(self, by: str) -> None:
         if by not in self.config.reviewers:
