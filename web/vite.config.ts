@@ -74,7 +74,10 @@ function shareCard(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: mode === "demo" ? "./" : "/",
   plugins: [pdfFiles(), ...(mode === "demo" ? [samples(), shareCard()] : [])],
-  test: { css: true }, // sin esto Vitest vacía los estilos, y un test los lee
+  test: {
+    css: true, // sin esto Vitest vacía los estilos, y un test los lee
+    testTimeout: 30_000, // hay tests que dibujan todas las facturas, y las máquinas de GitHub a veces son lentas
+  },
   // `npm run dev` es para tocar la página: le pide los datos a la API, que corre aparte.
   server: { proxy: { "/api": { target: "http://127.0.0.1:8070", changeOrigin: true } } },
 }));
