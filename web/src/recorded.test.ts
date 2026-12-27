@@ -1,8 +1,9 @@
 // La demo, sin red: todo lo que propone se puede hacer, y lo que no se grabó se dice.
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import recording from "./demo.json";
-import { recorded } from "./recorded";
+import { demo, recorded } from "./recorded";
 import type { NewSupplier } from "./types";
 
 // En el orden de `MAILS`, en record_demo.py
@@ -67,4 +68,11 @@ test("el alta de un proveedor y el cambio de cuenta cambian a las que tocan", as
   expect(cards.find((one) => one.id === 2)?.account).toBe(account);
   expect(cards.map((one) => one.name)).toContain(card.name);
   expect(cards).toHaveLength((await recorded().suppliers()).length + 1);
+});
+
+test("la franja dice que es una demo, qué probar, y lleva al código", () => {
+  const banner = renderToStaticMarkup(demo.banner?.(ACCOUNT));
+  expect(banner).toContain("recorded demo");
+  expect(banner).toContain(recording.hints[ACCOUNT]);
+  expect(banner).toContain('href="https://github.com/Lucas-Arce6/invoice-inbox"');
 });

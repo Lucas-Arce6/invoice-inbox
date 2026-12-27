@@ -8,6 +8,7 @@ import { type Desk, FIELDS, type Invoice, type Supplier, type Trial, type Values
 
 const TRIP = 2500; // lo que tarda en llegar a Dolibarr, en milisegundos
 const AS_IT_CAME = "as_it_came";
+const CODE = "https://github.com/Lucas-Arce6/invoice-inbox";
 
 /** Una factura mientras espera, y todo lo que se puede hacer con ella. De lo firmado y lo rechazado
  *  se grabó solo lo que cambia. */
@@ -128,6 +129,7 @@ function Banner({ id }: { id: number | null }) {
         <b>This is a recorded demo.</b> The invoices are invented and nothing is sent anywhere.
         {hint && ` With this one: ${hint}`}
       </p>
+      <a href={CODE}>How it works, and the code</a>
       <button type="button" onClick={() => location.reload()}>
         Start again
       </button>

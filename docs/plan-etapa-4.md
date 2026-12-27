@@ -3,7 +3,7 @@
 > **Para agentes:** usar superpowers:executing-plans (ejecución nativa, como en las etapas anteriores) tarea por
 > tarea, con tests primero. Los pasos usan casillas (`- [ ]`) para seguir el avance.
 
-**Estado:** tareas 1 y 3 hechas. Lucas eligió la maqueta A con el círculo rojo y el sello de la B, y aprobó pdf.js y la
+**Estado:** terminada. Lucas eligió la maqueta A con el círculo rojo y el sello de la B, y aprobó pdf.js y la
 tipografía (26/12).
 
 **Objetivo:** el link del aviso abre la factura al lado de lo que se leyó. La persona ve de dónde salió cada dato,
@@ -60,9 +60,9 @@ entiende). Cada control sale con `why` (el motivo escrito) y `fields` (qué dato
 ### Tarea 2: servir la página (`invoices/app.py`, `serve.py`, `Dockerfile`)
 - `/`, `/invoices` y `/invoices/{id}` entregan la página: son los links que ya mandan los avisos. El resumen en texto
   queda en `inbox.py`. Sin la página armada, esas direcciones siguen dando el texto.
-- [ ] Tests que fallan: `test_the_link_in_a_notice_opens_the_page`; `test_the_page_loads_only_its_own_files`;
+- [x] Tests que fallan: `test_the_link_in_a_notice_opens_the_page`; `test_the_page_loads_only_its_own_files`;
   `test_a_pdf_still_cannot_run_anything`; `test_without_the_page_the_text_is_there`. Implementar. Commit.
-- [ ] La imagen de Docker arma la página en una caja con Node, como en el proyecto anterior.
+- [x] La imagen de Docker arma la página en una caja con Node.
 
 ### Tarea 3: encontrar el dato en el papel (`web/src/paper.ts`, `web/src/find.ts`)
 **Produce:** `open(pdf) -> hojas con sus palabras y lugares`; `find(sheets, field, value) -> Box[]`;
@@ -90,4 +90,4 @@ que anda sola en cualquier servidor de archivos. Una línea arriba dice que es u
 - [x] Con todo prendido: mandar un mail, abrir el link del aviso, corregir, firmar y ver el borrador en Dolibarr. Lo mismo
   con una rechazada y con la del texto escondido. `try_circuit.py` sigue dando 12 de 12.
 - [x] README, `launch.json`, tests de la página en GitHub, revisión del agente `revisor`, arreglos y todos los tests.
-- [ ] PROGRESO, ROADMAP, memoria y PR `etapa-4` en `invoice-inbox` (privado). El merge espera el OK de Lucas.
+- [x] PR `etapa-4` en `invoice-inbox` y merge, con el OK de Lucas.

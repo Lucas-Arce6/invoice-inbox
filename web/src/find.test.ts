@@ -161,6 +161,13 @@ test("sin rótulo se marcan todos; lo que no está, o es parte de otro número, 
   expect(find([twice], "total", "")).toEqual([]);
 });
 
+test("una fecha a medio escribir no está en el papel: recién entera", () => {
+  const sheets = papers["trap-orders.pdf"]!.sheets;
+  for (let letters = 1; letters < REAL.length; letters++)
+    expect(find(sheets, "due", REAL.slice(0, letters)), REAL.slice(0, letters)).toEqual([]);
+  expect(find(sheets, "due", REAL)).toHaveLength(1);
+});
+
 test("para ver un texto tiene que haber por lo menos un trazo por letra", () => {
   const data = new Uint8ClampedArray(4 * 100 * 100).fill(255);
   const picture = { data, width: 100, height: 100, scale: 1 };

@@ -25,8 +25,7 @@ están instalados. **Ninguna dependencia nueva.**
   electricidad", "Alquiler"), y pone como cuenta la referencia del contrato. Una vez escribió un importe sin comillas.
 
 ## Restricciones globales
-- Todo en `invoice-inbox/`, en el worktree `.claude/worktrees/p07-etapa2`, con el `.venv` de la carpeta
-  principal. No tocar archivos del P6, ni prender los dos modelos a la vez.
+- Todo en `invoice-inbox/`.
 - **No tocar** `rules.py`, `checks.py`, `exams/practice.jsonl`, `exams/exam.jsonl` ni `exams/suppliers.json`.
 - **No leer el texto** de los diseños 3, 5 y 6 ni `exam_layouts.py`, tampoco para arreglar un error.
 - El pedido se ajusta **solo con la práctica**, y cada cambio explica qué es un dato, no cómo es un diseño: nada de
@@ -140,4 +139,4 @@ datos se leyeron mal, cuántas veces frenó cada control, las trampas por tipo y
 ### Tarea 7: cierre
 - [x] Todo el P7 en verde, `ruff` limpio, un botón en `.vscode/launch.json` ("Facturas: la nota de la IA en la
   práctica") y `herramientas/exportar.py` a `invoice-inbox`, rama `etapa-2` y PR. El merge espera el OK de Lucas.
-- [x] ROADMAP.md, PROGRESO.md y resumen corto para Lucas: las dos notas, quién queda de turno y cuánto tarda.
+- [x] Resumen corto: las dos notas, quién queda de turno y cuánto tarda.

@@ -26,10 +26,13 @@ button { cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid #0a4fd0; outline-offset: 2px; }
+.demo :focus-visible { outline-color: #ffe14d; }
 h2:focus { outline: none; }
 
+/* La demo dice que es una demo */
 .demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 10px var(--side); background: var(--ink); color: #fff; }
-.demo p { flex: 1 1 320px; max-width: 80ch; }
+.demo p { flex: 1 1 320px; max-width: 90ch; }
+.demo a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .demo button { min-height: 44px; padding: 0 16px; border: 2px solid #fff; background: none; font-weight: 600; }
 
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 28px; padding: 18px var(--side) 0; background: #fff; }
@@ -104,10 +107,6 @@ input, select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid va
 .story summary { min-height: 32px; font-weight: 600; cursor: pointer; }
 .story ol { display: grid; gap: 6px; margin-top: 8px; }
 .story time { font-weight: 600; font-variant-numeric: tabular-nums; }
-
-/* La demo dice que es una demo */
-.demo { padding: 10px var(--side); background: var(--ink); color: #fff; }
-.demo p { max-width: 90ch; }
 
 @media (min-width: 900px) {
   .body { grid-template-columns: minmax(0, 1.25fr) minmax(350px, 0.95fr); gap: 22px; align-items: start; padding: 22px 2.4vw 48px; }
