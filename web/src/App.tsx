@@ -1,9 +1,11 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
-import { InvoicePage, explain } from "./InvoicePage";
+import { InvoicePage } from "./InvoicePage";
+import { WordsContext, useLang } from "./lang";
 import { List } from "./List";
 import { type Draft, idIn, isDone, nextOf } from "./state";
 import type { Desk, Row } from "./types";
+import { WORDS, explain } from "./words";
 
 const AGAIN = 15_000; // cada cuánto se mira si llegó otra factura, en milisegundos
 const SIGNER = "invoice-inbox signer";
@@ -17,11 +19,14 @@ export interface AppProps {
 export function App({ api, hash = false, banner }: AppProps) {
   const [desk, setDesk] = useState<Desk>();
   const [rows, setRows] = useState<Row[]>();
-  const [problem, setProblem] = useState<string>();
+  const [problem, setProblem] = useState<{ error: unknown }>();
   const [done, setDone] = useState(false);
   const [by, setBy] = useState(() => remembered());
   const drafts = useRef(new Map<number, Draft>());
   const { id, go, link } = useAddress(hash);
+  const [lang, setLang] = useLang();
+  const words = WORDS[lang];
+  const other = lang === "es" ? "en" : "es";
 
   const refresh = useCallback(() => {
     api.rows().then(
@@ -29,7 +34,7 @@ export function App({ api, hash = false, banner }: AppProps) {
         setRows(now);
         setProblem(undefined);
       },
-      (error) => setProblem(explain(error)),
+      (error) => setProblem({ error }),
     );
   }, [api]);
   useEffect(() => {
@@ -46,8 +51,8 @@ export function App({ api, hash = false, banner }: AppProps) {
   }, [id, first, go]);
   useEffect(() => {
     const row = rows?.find((one) => one.id === id);
-    document.title = row ? `${row.supplier ?? row.file_name}, invoice inbox` : "Invoice inbox";
-  }, [rows, id]);
+    document.title = row ? words.titled(row.supplier ?? row.file_name) : words.name;
+  }, [rows, id, words]);
 
   const choose = (name: string) => {
     setBy(name);
@@ -62,28 +67,27 @@ export function App({ api, hash = false, banner }: AppProps) {
   const shown = done ? all.filter((row) => isDone(row.state)) : toReview;
   const next = id === null ? null : nextOf(all, id);
   return (
-    <>
+    <WordsContext value={words}>
       {banner?.(id)}
       <header className="top">
-        <h1>Invoice inbox</h1>
+        <h1>{words.name}</h1>
+        <button type="button" className="lang" lang={other} onClick={() => setLang(other)}>
+          {words.other}
+        </button>
         <div className="tabs">
           <button type="button" aria-pressed={!done} onClick={() => setDone(false)}>
-            To review {toReview.length}
+            {words.toReview(toReview.length)}
           </button>
           <button type="button" aria-pressed={done} onClick={() => setDone(true)}>
-            Done {all.length - toReview.length}
+            {words.done(all.length - toReview.length)}
           </button>
         </div>
       </header>
       <main className="body">
         <div className="side">
-          {problem && <p className="note">{problem}</p>}
+          {problem && <p className="note">{explain(problem.error, words)}</p>}
           {rows && !shown.length && (
-            <p>
-              {done
-                ? "Nothing signed or rejected yet."
-                : "Nothing to review. An invoice shows up here when its email arrives."}
-            </p>
+            <p>{done ? words.noneDone : words.noneToReview}</p>
           )}
           <List rows={shown} openId={id} link={link} open={go} />
         </div>
@@ -102,7 +106,7 @@ export function App({ api, hash = false, banner }: AppProps) {
           />
         )}
       </main>
-    </>
+    </WordsContext>
   );
 }
 

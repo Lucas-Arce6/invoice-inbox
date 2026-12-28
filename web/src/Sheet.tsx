@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type { Box, Sheet as Page } from "./find";
+import { useWords } from "./lang";
 import { type Field, FIELDS } from "./types";
-import { LABELS } from "./words";
+
+type Kind = "signed" | "rejected";
 
 export interface SheetProps {
   sheets: Page[];
@@ -16,7 +18,7 @@ export interface SheetProps {
   selected: Field;
   doubted: Field[];
   pick: (field: Field) => void;
-  stamp?: { word: string; who: string };
+  stamp?: { kind: Kind; who: string };
 }
 
 const NARROW = "(max-width: 899px)";
@@ -34,19 +36,20 @@ function useNarrow() {
 
 export function Sheet(props: SheetProps) {
   const { sheets, urls, failed, link, number, turn, spots, selected, doubted, pick, stamp } = props;
+  const words = useWords();
   const narrow = useNarrow();
   const [whole, setWhole] = useState(false);
   const page = sheets[number];
   if (failed)
     return (
       <div className="sheet none">
-        <p>This PDF cannot be shown here. You can still open it and fill in the form.</p>
+        <p>{words.broken}</p>
         <a className="plain" href={link} target="_blank" rel="noreferrer">
-          Open the PDF
+          {words.openPdf}
         </a>
       </div>
     );
-  if (!page) return <div className="sheet none">Opening the PDF…</div>;
+  if (!page) return <div className="sheet none">{words.openingPdf}</div>;
 
   const here = (field: Field) => spots(field).filter((box) => box.sheet === number);
   const target = here(selected)[0];
@@ -61,7 +64,7 @@ export function Sheet(props: SheetProps) {
           <img
             src={url}
             decoding="sync"
-            alt={`Page ${number + 1} of the PDF`}
+            alt={words.page(number + 1)}
             style={{
               width: part(page.width, view.w),
               left: part(-view.x, view.w),
@@ -73,7 +76,7 @@ export function Sheet(props: SheetProps) {
         {FIELDS.flatMap((field) =>
           here(field).map((box, order) => (
             <g key={`${field} ${order}`} className="spot" onClick={() => pick(field)}>
-              <title>{LABELS[field]}</title>
+              <title>{words.labels[field]}</title>
               <rect className={field === selected ? "hit on" : "hit"} {...around(box, 3)} />
               {doubted.includes(field) && <path className="pencil" d={ring(box)} />}
             </g>
@@ -86,25 +89,25 @@ export function Sheet(props: SheetProps) {
         {sheets.length > 1 && (
           <span className="pages">
             <button type="button" disabled={number === 0} onClick={() => turn(number - 1)}>
-              Previous page
+              {words.previousPage}
             </button>
-            {number + 1} of {sheets.length}
+            {words.pageOf(number + 1, sheets.length)}
             <button
               type="button"
               disabled={number === sheets.length - 1}
               onClick={() => turn(number + 1)}
             >
-              Next page
+              {words.nextPage}
             </button>
           </span>
         )}
         {narrow && target && !stamp && (
           <button type="button" onClick={() => setWhole(!whole)}>
-            {whole ? "Zoom in" : "Whole page"}
+            {whole ? words.zoomIn : words.wholePage}
           </button>
         )}
         <a href={link} target="_blank" rel="noreferrer">
-          Open the PDF
+          {words.openPdf}
         </a>
       </div>
     </div>
@@ -146,17 +149,18 @@ export function ring(box: Box): string {
   return `M${start}C${a} ${b} ${c}S${d} ${e}S${f} ${g}`;
 }
 
-function Stamp({ word, who, page }: { word: string; who: string; page: Page }) {
+function Stamp({ kind, who, page }: { kind: Kind; who: string; page: Page }) {
+  const words = useWords();
   const [x, y] = [page.width / 2, page.height * 0.66];
   return (
-    <g className={`stamp ${word.toLowerCase()}`} transform={`rotate(-9 ${x} ${y})`}>
+    <g className={`stamp ${kind}`} transform={`rotate(-9 ${x} ${y})`}>
       <g className="ink">
-        <rect x={x - 130} y={y - 48} width="260" height="96" rx="3" />
+        <rect x={x - 145} y={y - 48} width="290" height="96" rx="3" />
         <text x={x} y={y} fontSize="40">
-          {word}
+          {words.stamp[kind]}
         </text>
         <text x={x} y={y + 30} fontSize="18">
-          by {who}
+          {words.by(who)}
         </text>
       </g>
     </g>

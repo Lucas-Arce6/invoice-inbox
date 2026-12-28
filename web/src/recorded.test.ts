@@ -1,13 +1,17 @@
 // La demo, sin red: todo lo que propone se puede hacer, y lo que no se grabó se dice.
 
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import recording from "./demo.json";
+import { WordsContext } from "./lang";
 import { demo, recorded } from "./recorded";
 import type { NewSupplier } from "./types";
+import { WORDS } from "./words";
 
 // En el orden de `MAILS`, en record_demo.py
 const FIRST = 1, REPEATED = 14, UNKNOWN = 15, ORDERS = 16, SUM = 17, ACCOUNT = 18;
+type Answer = { trial: { checks: { ok: boolean; why: unknown; why_es: unknown }[] } };
 const failed = (checks: { ok: boolean }[]) => checks.filter((check) => !check.ok).length;
 const no = (reason: string) => expect.objectContaining({ reason });
 
@@ -73,6 +77,25 @@ test("el alta de un proveedor y el cambio de cuenta cambian a las que tocan", as
 test("la franja dice que es una demo, qué probar, y lleva al código", () => {
   const banner = renderToStaticMarkup(demo.banner?.(ACCOUNT));
   expect(banner).toContain("recorded demo");
-  expect(banner).toContain(recording.hints[ACCOUNT]);
+  expect(banner).toContain(recording.hints[ACCOUNT].en);
   expect(banner).toContain('href="https://github.com/Lucas-Arce6/invoice-inbox"');
+});
+
+test("la franja también está en castellano, con todas sus pistas", () => {
+  for (const [id, hint] of Object.entries(recording.hints)) {
+    const inside = demo.banner?.(Number(id));
+    const banner = renderToStaticMarkup(createElement(WordsContext, { value: WORDS.es }, inside));
+    expect(banner).toContain("Esta demo está grabada");
+    expect(banner).toContain(hint.es);
+    expect(banner).not.toContain(hint.en);
+  }
+});
+
+test("la grabación trae cada motivo en los dos idiomas", () => {
+  for (const scenes of Object.values(recording.cases))
+    for (const { invoice, answers } of Object.values(scenes)) {
+      expect(invoice.reasons_es).toHaveLength(invoice.reasons.length);
+      for (const { ok, why, why_es } of (answers as Answer[]).flatMap(({ trial }) => trial.checks))
+        expect([typeof why, typeof why_es]).toEqual(ok ? ["object", "object"] : ["string", "string"]);
+    }
 });

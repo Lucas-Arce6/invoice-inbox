@@ -1,5 +1,6 @@
 """El escritorio: qué se anota, qué se frena, quién firma y qué pasa cuando algo se repite o se corta."""
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from decimal import Decimal
@@ -16,7 +17,7 @@ from invoices.checks import Check, Supplier
 from invoices.desk import CHECKS, Desk, DeskConfig, Refused, settle
 from invoices.pdf import read_pdf
 from invoices.store import NumberTaken
-from invoices.words import where
+from invoices.words import LANGS, WHY, explained, motive, where, why
 
 PDF = draw(TEXT)
 WRONG_SUM = draw(TEXT.replace("Total $ 121.000,00", "Total $ 112.000,00"))
@@ -398,26 +399,78 @@ def test_every_failed_check_says_why_and_where(desk):
     )
 
 
-@pytest.mark.parametrize(
-    ("check", "fields"),
-    [
-        (Check("one_invoice", False, {"paper": "REMITO"}), []),
-        (Check("one_invoice", False, {"photos": [2]}), []),
-        (Check("one_invoice", False, {"numbers": ["1-1", "1-2"]}), ["number"]),
-        (Check("complete", False, {"missing": ["net"]}), ["net"]),
-        (Check("in_the_text", False, {"missing": ["due", "total"]}), ["due", "total"]),
-        (Check("adds_up", False, {}), ["net", "taxes", "total"]),
-        (Check("dates", False, {"why": "too_old"}), ["issued"]),
-        (Check("dates", False, {"why": "due_before_issued"}), ["issued", "due"]),
-        (Check("supplier", False, {"why": "currency"}), ["currency"]),
-        (Check("supplier", False, {"why": "unknown"}), ["supplier", "tax_id"]),
-        (Check("not_seen", False, {"case": 1}), ["tax_id", "number"]),
-        (Check("account", False, {}), ["account"]),
-        (Check("limit", False, {"sign_above": "1000"}), ["total"]),
-    ],
-)
+FAILED = [
+    (Check("one_invoice", False, {"paper": "REMITO"}), []),
+    (Check("one_invoice", False, {"photos": [2]}), []),
+    (Check("one_invoice", False, {"numbers": ["1-1", "1-2"]}), ["number"]),
+    (Check("one_invoice", False, {"numbers": []}), []),
+    (Check("complete", False, {"missing": ["net"]}), ["net"]),
+    (Check("in_the_text", False, {"missing": ["due", "total"]}), ["due", "total"]),
+    (Check("in_the_text", False, {"missing": []}), []),
+    (Check("adds_up", False, {}), ["net", "taxes", "total"]),
+    (Check("adds_up", False, {"sum": "3", "total": "4"}), ["net", "taxes", "total"]),
+    (Check("adds_up", False, {"sum": "3", "total": "3"}), ["net", "taxes", "total"]),
+    (Check("dates", False, {"why": "not_a_date"}), ["issued", "due"]),
+    (Check("dates", False, {"why": "future"}), ["issued"]),
+    (Check("dates", False, {"why": "too_old"}), ["issued"]),
+    (Check("dates", False, {"why": "due_before_issued"}), ["issued", "due"]),
+    (Check("supplier", False, {"why": "currency"}), ["currency"]),
+    (Check("supplier", False, {"why": "mismatch"}), ["supplier", "tax_id"]),
+    (Check("supplier", False, {"why": "unknown"}), ["supplier", "tax_id"]),
+    (Check("not_seen", False, {"case": 1}), ["tax_id", "number"]),
+    (Check("not_seen", False, {}), ["tax_id", "number"]),
+    (Check("account", False, {}), ["account"]),
+    (Check("account", False, {"why": "cannot_read_it"}), ["account"]),
+    (Check("account", False, {"strange": ["99"]}), ["account"]),
+    (Check("account", False, {"strange": ["99"], "on_file": "11"}), ["account"]),
+    (Check("limit", False, {"sign_above": "1000"}), ["total"]),
+]
+
+
+@pytest.mark.parametrize(("check", "fields"), FAILED)
 def test_every_rule_points_at_what_to_look(check, fields):
     assert where(check) == fields
+
+
+@pytest.mark.parametrize("check", [check for check, _ in FAILED])
+def test_every_reason_is_said_in_both_languages(check):
+    """El mismo motivo, con los mismos datos adentro. El inglés es el que se compara al firmar."""
+    said = explained(check)
+    assert said["why"] == why(check, "en") and said["why_es"] == why(check, "es")
+    assert said["why"] != said["why_es"]
+    assert "{" not in said["why"] + said["why_es"]
+    english, spanish = (re.sub(r"[^\d-]", "", said[key]) for key in ("why", "why_es"))
+    assert english == spanish  # los puntos y las comas de un importe sí cambian
+
+
+def test_in_spanish_the_amounts_are_written_like_on_the_paper():
+    facts = {"sum": "754941.58", "total": "1000", "net": "1", "taxes": ["1"]}
+    said = why(Check("adds_up", False, facts), "es")
+    assert said == "el neto más los impuestos da 754.941,58 y el total dice 1.000"
+    limit = Check("limit", False, {"sign_above": "1000000"})
+    assert why(limit, "es") == "pasa de 1.000.000"
+    assert why(limit) == "it is over 1000000"
+
+
+def test_no_reason_is_left_without_a_case():
+    """Cada motivo de la tabla sale en algún caso de arriba: si no, nadie revisó cómo se lee."""
+    assert {motive(check)[0] for check, _ in FAILED} == set(WHY)
+
+
+def test_what_a_stranger_wrote_is_never_a_template():
+    check = Check("one_invoice", False, {"paper": "{paper} {0} {missing}"})
+    for lang in LANGS:
+        assert "{paper} {0} {missing}" in why(check, lang)
+
+
+def test_the_list_says_the_reasons_in_both_languages(desk):
+    wrong = arrive(desk, WRONG_SUM)["id"]
+    broken = arrive(desk, b"nada", "<2@x.test>")["id"]
+    rows = {row["id"]: row for row in desk.rows(["waiting"])}
+    case = desk.show(wrong)
+    failed = [check["why_es"] for check in case["checks"] if not check["ok"]]
+    assert rows[wrong]["reasons_es"] == case["reasons_es"] == failed
+    assert rows[broken]["reasons_es"] == ["el PDF está dañado"]
 
 
 def test_who_signs_is_on_the_list(desk):

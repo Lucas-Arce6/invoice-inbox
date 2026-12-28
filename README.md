@@ -21,8 +21,8 @@ By **Lucas Arce** · [LinkedIn](https://www.linkedin.com/in/arce-lucas) ·
 start this without a GPU. The rest is live, without the waits.*
 
 **[▶ Try the page in your browser](https://lucas-arce6.github.io/invoice-inbox/)**: 18 invoices to correct, sign or
-reject, ten of them traps. It is a recording of what the API answers, so nothing is sent anywhere. The invoices are test
-documents: none of them is real.
+reject, ten of them traps, in English or [in Spanish](https://lucas-arce6.github.io/invoice-inbox/?lang=es). It is a
+recording of what the API answers, so nothing is sent anywhere. The invoices are test documents: none of them is real.
 
 n8n · Python, FastAPI and SQLAlchemy · PostgreSQL · Qwen3.5-4B with Transformers, in 4 bits · React and TypeScript ·
 Dolibarr · Docker Compose · GitHub Actions.
@@ -86,6 +86,8 @@ The paper is in the middle, because it is what counts. On its right, what the AI
   white letters to a date written over another one.
 - **Two people at once.** If somebody else signs or rejects first, the page shows who, and what you had typed.
 - **The page decides nothing.** It asks the API, which checks everything again when somebody signs.
+- **In English and in Spanish**, with a button to change. The API writes each reason in both languages, and changing the
+  language does not undo a tick. The emails and the terminal are only in English.
 
 The [demo online](https://lucas-arce6.github.io/invoice-inbox/) is this same page with
 [the answers of the API recorded](record_demo.py). A test compares the two, so the demo cannot say something else.
@@ -222,7 +224,8 @@ code. The [design](docs/diseno.md) and the plan of each stage are in [`docs/`](d
 
 Llega una factura por mail, un modelo de IA la lee, código común controla cada número, una persona firma y queda cargada
 como borrador en el programa de gestión. Corre todo en una sola compu, con programas gratuitos y sin cuentas en ningún
-lado. Las facturas son de prueba: ninguna es real. [La página se puede probar online](https://lucas-arce6.github.io/invoice-inbox/).
+lado. Las facturas son de prueba: ninguna es real. [La página se puede probar online, en
+castellano](https://lucas-arce6.github.io/invoice-inbox/?lang=es).
 
 - **El circuito:** correo, cuatro flujos de n8n, una API en Python con PostgreSQL y Dolibarr. n8n lleva las cosas de un
   lado a otro; las decisiones están en el código, con tests. A Dolibarr solo se le pueden pedir borradores: confirmar y

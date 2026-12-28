@@ -96,7 +96,8 @@ escritorio con una nota que dice qué le llamó la atención.
 - **US$ 0:** ninguna pieza pide tarjeta ni es una prueba con vencimiento.
 - Carpeta autocontenida `invoice-inbox/`, con tests `test_p07_<tema>.py` en CPU, sin internet, sin
   Docker y en menos de un minuto. Los que usan el modelo o el circuito de verdad se corren a pedido.
-- Lo que ve quien visita el repo, en inglés; comentarios y documentos del taller, en castellano.
+- Lo que ve quien visita el repo, en inglés; comentarios y documentos del taller, en castellano. La página,
+  desde el 28/12/2026, en los dos idiomas.
 - Un PR por etapa, revisión del agente `revisor` y merge con el OK de Lucas.
 
 ## Enfoques considerados

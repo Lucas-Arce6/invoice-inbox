@@ -50,9 +50,9 @@ publica en cada cambio de `main`. El video se graba con el circuito de verdad pr
   las 30 de práctica y las 60 del examen.
 
 ### Tarea 5: revisar el repo como si ya fuera público
-- [ ] Claves, rutas y mails en todos los commits; textos de los pull requests; dependencias contra fallas conocidas.
-- [ ] Revisión del agente `revisor`, arreglos y todos los tests. PR `etapa-5` en `invoice-inbox`.
+- [x] Claves, rutas y mails en todos los commits; textos de los pull requests; dependencias contra fallas conocidas.
+- [x] Revisión del agente `revisor`, arreglos y todos los tests. PR `etapa-5` en `invoice-inbox`.
 
 ### Tarea 6: publicar, con el OK de Lucas
-- [ ] Merge, repo público, y alertas y bloqueo de claves. Borrar las ramas mergeadas.
-- [ ] Prender Pages y correr `page` a mano: hacer público el repo no lo dispara. Probar la demo desde afuera.
+- [x] Merge, repo público, y alertas y bloqueo de claves. Borrar las ramas mergeadas.
+- [x] Prender Pages y correr `page` a mano: hacer público el repo no lo dispara. Probar la demo desde afuera.

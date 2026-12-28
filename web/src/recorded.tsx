@@ -4,7 +4,9 @@
 import type { AppProps } from "./App";
 import { type Api, Refused } from "./api";
 import recording from "./demo.json";
+import { useWords } from "./lang";
 import { type Desk, FIELDS, type Invoice, type Supplier, type Trial, type Values } from "./types";
+import type { Lang } from "./words";
 
 const TRIP = 2500; // lo que tarda en llegar a Dolibarr, en milisegundos
 const AS_IT_CAME = "as_it_came";
@@ -23,7 +25,7 @@ interface Recording {
   suppliers: Record<string, Supplier[]>; // al principio, y después de lo que las cambia
   /** Lo que cambia los controles de otras facturas: a qué dirección se le pide a la API, y con qué. */
   events: Record<string, { path: string; body: Record<string, unknown> }>;
-  hints: Record<string, string>;
+  hints: Record<string, Record<Lang, string>>;
   cases: Record<string, Record<string, Scene>>;
 }
 
@@ -121,17 +123,39 @@ export function recorded(trip = TRIP): Api {
 const link = (id: number) =>
   `${import.meta.env.BASE_URL}samples/${data.cases[id]?.[AS_IT_CAME]?.invoice.file_name}`;
 
+/** Lo que dice la franja. Es lo único que la demo tiene de más. */
+const BANNER = {
+  en: {
+    title: "This is a recorded demo.",
+    text: "The invoices are invented and nothing is sent anywhere.",
+    hint: "With this one:",
+    code: "How it works, and the code",
+    link: CODE,
+    again: "Start again",
+  },
+  es: {
+    title: "Esta demo está grabada.",
+    text: "Las facturas son inventadas y no se manda nada a ningún lado.",
+    hint: "Con esta:",
+    code: "Cómo funciona, y el código",
+    link: `${CODE}#resumen-en-español`,
+    again: "Empezar de nuevo",
+  },
+} satisfies Record<Lang, object>;
+
 function Banner({ id }: { id: number | null }) {
-  const hint = id === null ? undefined : data.hints[id];
+  const { lang } = useWords();
+  const say = BANNER[lang];
+  const hint = id === null ? undefined : data.hints[id]?.[lang];
   return (
     <aside className="demo">
       <p>
-        <b>This is a recorded demo.</b> The invoices are invented and nothing is sent anywhere.
-        {hint && ` With this one: ${hint}`}
+        <b>{say.title}</b> {say.text}
+        {hint && ` ${say.hint} ${hint}`}
       </p>
-      <a href={CODE}>How it works, and the code</a>
+      <a href={say.link}>{say.code}</a>
       <button type="button" onClick={() => location.reload()}>
-        Start again
+        {say.again}
       </button>
     </aside>
   );

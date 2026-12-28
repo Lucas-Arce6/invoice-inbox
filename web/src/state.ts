@@ -2,7 +2,7 @@
 
 import type { Doubt } from "./find";
 import type { Blocked, Field, Invoice, Reading, Trial, Values } from "./types";
-import { WORDS } from "./words";
+import { type Words, sentence } from "./words";
 
 /** El formulario: lo mismo que una lectura, pero sin nulos, porque una casilla vacía es un texto. */
 export type Form = Record<Exclude<Field, "taxes">, string> & { taxes: string[] };
@@ -16,7 +16,7 @@ export interface Draft {
 export interface Issue {
   key: string;
   text: string;
-  why: string; // el motivo, como lo escribió la API
+  why: string; // el motivo en inglés: no cambia con el idioma, así una tilde sigue valiendo
   fields: Field[];
   locked: boolean;
   facts: Record<string, unknown>;
@@ -62,22 +62,21 @@ export function changes(reading: Reading | null, form: Form): Values {
   );
 }
 
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1) + ".";
 const UNSEEN = "unseen ";
 const LOCKS: Record<string, string> = { repeated: "not_seen", unknown_supplier: "supplier" };
 
 /** Los controles que no pasaron y, además, lo que la página no pudo ver en el papel. */
-export function issues(trial: Trial, doubts: Doubt[]): Issue[] {
+export function issues(trial: Trial, doubts: Doubt[], words: Words): Issue[] {
   const locked = trial.blocked && LOCKS[trial.blocked.reason];
   const failed = trial.checks
     .filter((check) => !check.ok)
-    .map(({ rule, why, fields, facts }) => ({
-      key: rule,
-      text: sentence(why ?? rule),
-      why: why ?? "",
-      fields,
-      locked: rule === locked,
-      facts,
+    .map((check) => ({
+      key: check.rule,
+      text: sentence(words.why(check) ?? check.rule),
+      why: check.why ?? "",
+      fields: check.fields,
+      locked: check.rule === locked,
+      facts: check.facts,
     }));
   // Que no está en el papel ya lo dice el control: no hace falta decirlo dos veces.
   const absent = failed.find((issue) => issue.key === "in_the_text")?.fields ?? [];
@@ -85,7 +84,7 @@ export function issues(trial: Trial, doubts: Doubt[]): Issue[] {
     .filter(({ why, field }) => why !== "lost" || !absent.includes(field))
     .map(({ why, field }) => ({
       key: `${UNSEEN}${field ?? "paper"}`,
-      text: WORDS.doubt(why, field),
+      text: words.doubt(why, field),
       why,
       fields: field ? [field] : [],
       locked: false,
@@ -102,14 +101,15 @@ export function missing(
   blocked: Blocked | null,
   sure: Draft["sure"],
   by: string,
+  words: Words,
 ): string | null {
   if (blocked) {
     const mixed = open.some((issue) => issue.locked && issue.facts.why === "mismatch");
-    if (mixed) return WORDS.mismatch;
-    return WORDS.blocked(blocked.reason, blocked.field as Field | undefined);
+    if (mixed) return words.mismatch;
+    return words.blocked(blocked.reason, blocked.field as Field | undefined);
   }
-  if (open.some((issue) => !ticked(issue, sure))) return WORDS.tick;
-  return by ? null : WORDS.whoSigns;
+  if (open.some((issue) => !ticked(issue, sure))) return words.tick;
+  return by ? null : words.whoSigns;
 }
 
 /** Lo que asume quien firma: cada control con el motivo que leyó, y lo que no se pudo ver. */

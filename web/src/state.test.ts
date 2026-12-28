@@ -5,6 +5,8 @@ import { INVOICE, checks } from "./sample";
 import { changes, formOf, idIn, issues, missing, nextOf, taken } from "./state";
 import { WORDS } from "./words";
 
+const EN = WORDS.en;
+
 const { reading } = INVOICE;
 const form = formOf(reading);
 const sum = { rule: "adds_up", fields: ["total" as const] };
@@ -21,14 +23,14 @@ test("se manda solo lo que se cambió, y no los espacios de más", () => {
 
 test("cada cosa para mirar se marca por separado, y falta decir quién firma", () => {
   const trial = { checks: checks(sum, { rule: "dates" }), blocked: null };
-  const open = issues(trial, [{ why: "blank", field: "due" }]);
+  const open = issues(trial, [{ why: "blank", field: "due" }], EN);
   expect(open.map((issue) => issue.key)).toEqual(["unseen due", "adds_up", "dates"]);
   const some = { "unseen due": "blank", adds_up: "adds_up failed" };
-  expect(missing(open, null, some, "Ana")).toBe(WORDS.tick);
-  expect(missing(open, null, { ...some, dates: "another reason" }, "Ana")).toBe(WORDS.tick);
+  expect(missing(open, null, some, "Ana", EN)).toBe(EN.tick);
+  expect(missing(open, null, { ...some, dates: "another reason" }, "Ana", EN)).toBe(EN.tick);
   const all = { ...some, dates: "dates failed" };
-  expect(missing(open, null, all, "")).toBe(WORDS.whoSigns);
-  expect(missing(open, null, all, "Ana")).toBeNull();
+  expect(missing(open, null, all, "", EN)).toBe(EN.whoSigns);
+  expect(missing(open, null, all, "Ana", EN)).toBeNull();
   // A la API, los controles con el motivo que se leyó, y aparte lo que no se pudo ver. Una tilde vieja no va.
   expect(taken(open, { ...all, supplier: "old" })).toEqual({
     confirmed: ["adds_up", "dates"],
@@ -40,9 +42,9 @@ test("cada cosa para mirar se marca por separado, y falta decir quién firma", (
 test("lo que la página no pudo mirar se dice, sin repetir lo que ya dijo un control", () => {
   const bad = { rule: "in_the_text", fields: ["total" as const] };
   const trial = { checks: checks(bad), blocked: null };
-  const open = issues(trial, [{ why: "lost", field: "total" }, { why: "lost", field: "due" }]);
+  const open = issues(trial, [{ why: "lost", field: "total" }, { why: "lost", field: "due" }], EN);
   expect(open.map((issue) => issue.key)).toEqual(["unseen due", "in_the_text"]);
-  const [blind] = issues({ checks: checks(), blocked: null }, [{ why: "undrawn" }]);
+  const [blind] = issues({ checks: checks(), blocked: null }, [{ why: "undrawn" }], EN);
   expect(blind).toMatchObject({ key: "unseen paper", fields: [], locked: false });
   expect(taken([blind!], { "unseen paper": "undrawn" }).unseen).toEqual(["paper"]);
 });
@@ -55,8 +57,8 @@ test("lo que traba la firma no se arregla marcando", () => {
     [{ reason: "cannot_use", field: "due" }, "dates", {}, "Correct the due date"],
   ] as const;
   for (const [blocked, rule, facts, says] of cases) {
-    const open = issues({ checks: checks({ rule, facts }), blocked }, []);
-    expect(missing(open, blocked, { [rule]: `${rule} failed` }, "Ana")).toContain(says);
+    const open = issues({ checks: checks({ rule, facts }), blocked }, [], EN);
+    expect(missing(open, blocked, { [rule]: `${rule} failed` }, "Ana", EN)).toContain(says);
     expect(open[0]!.locked).toBe(blocked.reason !== "cannot_use");
   }
 });

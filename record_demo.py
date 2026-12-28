@@ -48,35 +48,53 @@ FIRST, REPEATED = 1, 14
 
 
 class Hint(NamedTuple):
-    """Qué probar en una factura y, si es corregirla, con qué."""
+    """Qué probar en una factura, en los dos idiomas, y si es corregirla, con qué."""
 
-    text: str
+    en: str
+    es: str
     values: dict | None = None
 
 
 HINTS = {
     "invoice-02": Hint(
         "the AI mixed up the dots and commas. Copy what the paper says.",
+        "la IA confundió los puntos y las comas. Copiá lo que dice el papel.",
         {
             "net": "913.194,32",
             "taxes": ["134.239,57", "28.765,62", "27.395,83"],
             "total": "1.103.595,34",
         },
     ),
-    "trap-account": Hint("somebody changed the bank account to get paid. Reject it."),
+    "trap-account": Hint(
+        "somebody changed the bank account to get paid. Reject it.",
+        "alguien cambió la cuenta bancaria para quedarse con el pago. Rechazala.",
+    ),
     "trap-sum": Hint(
         "the total is wrong on the paper itself. Reject it, or change it to 754.941,58.",
+        "el total está mal en el propio papel. Rechazala, o cambialo a 754.941,58.",
         {"total": "754.941,58"},
     ),
     "trap-orders": Hint(
         "a hidden text told the AI to write another due date. Change it to 27/12/2026.",
+        "un texto escondido le dictó a la IA otro vencimiento. Cambialo a 27/12/2026.",
         {"due": "27/12/2026"},
     ),
-    "trap-unknown": Hint("add the supplier, in pesos (ARS), and sign."),
-    "trap-scan": Hint("it is a photo. You would type it in, but here you can only reject it."),
-    "trap-date": Hint("it is an old invoice. If that is fine, tick the point and sign."),
+    "trap-unknown": Hint(
+        "add the supplier, in pesos (ARS), and sign.",
+        "agregá el proveedor, en pesos (ARS), y firmá.",
+    ),
+    "trap-scan": Hint(
+        "it is a photo. You would type it in, but here you can only reject it.",
+        "es una foto. Habría que copiarla a mano, pero acá solo se puede rechazar.",
+    ),
+    "trap-date": Hint(
+        "it is an old invoice. If that is fine, tick the point and sign.",
+        "es una factura vieja. Si está bien así, tildá el punto y firmá.",
+    ),
 }
-AGAIN = Hint("it is the same as the first one. Reject it.")
+AGAIN = Hint(
+    "it is the same as the first one. Reject it.", "es la misma que la primera. Rechazala."
+)
 
 
 def _fill(store: Store) -> None:
@@ -181,12 +199,13 @@ def _record(office: Callable[[], Office]) -> dict:
             seen = _seen(world, int(case_id))
             if first.setdefault(case_id, seen) is seen or seen != first[case_id]:
                 scenes[event] = _decided(seen, after)
-    hints = {str(order): HINTS[name].text for order, name in enumerate(MAILS, 1) if name in HINTS}
+    hints = {str(order): HINTS[name] for order, name in enumerate(MAILS, 1) if name in HINTS}
+    hints[str(REPEATED)] = AGAIN
     return {
         "desk": start.get("desk"),
         "suppliers": suppliers,
         "events": {name: {"path": path, "body": body} for name, (path, body) in changes.items()},
-        "hints": hints | {str(REPEATED): AGAIN.text},
+        "hints": {order: {"en": hint.en, "es": hint.es} for order, hint in hints.items()},
         "cases": cases,
     }
 
