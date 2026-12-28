@@ -18,7 +18,7 @@ export interface Signature {
   version: number;
   values: Values;
   confirmed: string[];
-  read: Record<string, string>; // el motivo que se leyó en cada uno
+  read: Record<string, string>; // el motivo que se leyó en cada uno, en inglés aunque se lea en castellano
   unseen: string[]; // los datos que no se pudieron ver en el papel
 }
 

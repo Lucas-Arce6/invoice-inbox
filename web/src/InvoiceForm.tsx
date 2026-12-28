@@ -2,9 +2,10 @@
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { Box } from "./find";
+import { useWords } from "./lang";
 import { type Draft, type Form, type Issue, isDone, missing, ticked } from "./state";
 import { type Field, FIELDS, type Invoice, type Trial } from "./types";
-import { LABELS, WORDS, moment, told } from "./words";
+import { type Words, moment, sentence, told } from "./words";
 
 export interface FormProps {
   invoice: Invoice;
@@ -38,9 +39,10 @@ const LONGEST: Partial<Record<Field, number>> = { supplier: 128, account: 60 };
 
 export function InvoiceForm(props: FormProps) {
   const { invoice, trial, issues } = props;
+  const words = useWords();
   const good = trial.checks.filter((check) => check.ok).length;
   const waiting = invoice.state === "waiting";
-  const who = signerOf(invoice);
+  const who = signerOf(invoice, words);
   const unread = invoice.problem !== null && !invoice.reading;
   const note = props.message && <div className="note">{props.message}</div>;
   return (
@@ -49,16 +51,16 @@ export function InvoiceForm(props: FormProps) {
         {invoice.reading?.supplier ?? invoice.file_name}
       </h2>
       <p className="sub" role="status">
-        {!waiting && WORDS.outcome(invoice, who, invoice.erp_id)}
-        {waiting && unread && "Nobody has read it. Type what you see on the paper."}
+        {!waiting && words.outcome(invoice, who, invoice.erp_id)}
+        {waiting && unread && words.unread}
         {waiting &&
           !unread &&
           (good === trial.checks.length && issues.length
-            ? WORDS.passedBut(good)
-            : WORDS.passed(good, trial.checks.length))}
+            ? words.passedBut(good)
+            : words.passed(good, trial.checks.length))}
       </p>
       <div role="status">{!waiting && note}</div>
-      {waiting && unread && <div className="why">{asSentence(invoice.reasons[0] ?? "")}</div>}
+      {waiting && unread && <div className="why">{sentence(words.reasons(invoice)[0] ?? "")}</div>}
       {waiting && issues.map((issue) => <Point key={issue.key} issue={issue} {...props} />)}
       {isDone(invoice.state) ? <Signed invoice={invoice} /> : <Fields {...props} />}
       {/* Al lado de los botones, que es donde se está mirando. */}
@@ -67,7 +69,7 @@ export function InvoiceForm(props: FormProps) {
       {!waiting && props.next && (
         <div className="acts">
           <button type="button" className="main" onClick={props.next}>
-            Next invoice
+            {words.nextInvoice}
           </button>
         </div>
       )}
@@ -76,15 +78,16 @@ export function InvoiceForm(props: FormProps) {
   );
 }
 
-const asSentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
-
 /** Quién decidió: el último que firmó o rechazó. */
-export const signerOf = (invoice: Invoice) =>
-  invoice.history.findLast(({ what }) => what === "approved" || what === "rejected")?.who ?? "";
+export const signerOf = (invoice: Invoice, words: Words) =>
+  words.signer(
+    invoice.history.findLast(({ what }) => what === "approved" || what === "rejected")?.who ?? "",
+  );
 
 /** Un motivo para mirar. Cada uno se confirma por separado, si confirmarlo alcanza para firmar. */
 function Point({ issue, ...props }: { issue: Issue } & FormProps) {
   const { trial, draft, copyPaper } = props;
+  const words = useWords();
   const first = Number(trial.blocked?.reason === "repeated" && trial.blocked.case);
   const text = useId();
   return (
@@ -92,12 +95,12 @@ function Point({ issue, ...props }: { issue: Issue } & FormProps) {
       <p id={text}>{issue.text}</p>
       {issue.key === "in_the_text" && copyPaper && (
         <button type="button" className="plain" onClick={copyPaper}>
-          Copy what the paper says
+          {words.copyPaper}
         </button>
       )}
       {issue.locked && first > 0 && (
         <button type="button" className="plain" onClick={() => props.openCase(first)}>
-          Open the first one
+          {words.openFirst}
         </button>
       )}
       {props.extra(issue)}
@@ -109,7 +112,7 @@ function Point({ issue, ...props }: { issue: Issue } & FormProps) {
             aria-describedby={text}
             onChange={(event) => props.tick(issue, event.target.checked)}
           />
-          <span>I checked this and it is fine</span>
+          <span>{words.sure}</span>
         </label>
       )}
     </div>
@@ -118,6 +121,7 @@ function Point({ issue, ...props }: { issue: Issue } & FormProps) {
 
 function Fields(props: FormProps) {
   const { draft, issues, selected, write, settle, select, onPaper } = props;
+  const words = useWords();
   const { form } = draft;
   const locked = props.invoice.state !== "waiting";
   const doubted = issues.flatMap((issue) => issue.fields);
@@ -138,7 +142,7 @@ function Fields(props: FormProps) {
     return (
       <div className={look.filter(Boolean).join(" ")} key={id}>
         <label htmlFor={id}>
-          {LABELS[field]}
+          {words.labels[field]}
           {many > 1 && ` ${order + 1}`}
         </label>
         <input
@@ -156,7 +160,7 @@ function Fields(props: FormProps) {
           aria-describedby={said && field !== "taxes" ? `${id}-paper` : undefined}
         />
         {said && field !== "taxes" && (
-          <small id={`${id}-paper`}>The paper says {said}</small>
+          <small id={`${id}-paper`}>{words.paperSays(said)}</small>
         )}
       </div>
     );
@@ -182,7 +186,7 @@ function Fields(props: FormProps) {
                   setAdded(added + 1);
                 }}
               >
-                Add another tax
+                {words.anotherTax}
               </button>
             )}
           </div>
@@ -194,6 +198,7 @@ function Fields(props: FormProps) {
 
 function End(props: FormProps) {
   const { trial, issues, draft, by, busy } = props;
+  const words = useWords();
   const [asking, setAsking] = useState(false);
   const [back, setBack] = useState(false); // volvió de rechazar: el foco, donde estaba
   const [reason, setReason] = useState("");
@@ -202,10 +207,10 @@ function End(props: FormProps) {
   const signs = useId();
   const { empty: nothing, checked, looked } = props;
   const left =
-    (nothing && WORDS.fillIn) ||
-    (!checked && !busy && WORDS.unchecked) ||
-    missing(issues, trial.blocked, draft.sure, by) ||
-    (!looked && WORDS.looking) ||
+    (nothing && words.fillIn) ||
+    (!checked && !busy && words.unchecked) ||
+    missing(issues, trial.blocked, draft.sure, by, words) ||
+    (!looked && words.looking) ||
     null;
   useEffect(() => {
     if (asking) box.current?.focus();
@@ -213,10 +218,10 @@ function End(props: FormProps) {
 
   const people = (
     <div className="by">
-      <label htmlFor={signs}>{asking ? "Rejected by" : "Signed by"}</label>
+      <label htmlFor={signs}>{asking ? words.rejectedBy : words.signedBy}</label>
       <select id={signs} value={by} onChange={(event) => props.choose(event.target.value)}>
         <option value="" disabled>
-          Choose
+          {words.choose}
         </option>
         {props.reviewers.map((name) => (
           <option key={name}>{name}</option>
@@ -236,7 +241,7 @@ function End(props: FormProps) {
         }}
       >
         <div>
-          <label htmlFor="reason">Why do you reject it?</label>
+          <label htmlFor="reason">{words.whyReject}</label>
           <input
             id="reason"
             ref={box}
@@ -247,12 +252,12 @@ function End(props: FormProps) {
             aria-describedby={empty ? "say-why" : undefined}
             onChange={(event) => setReason(event.target.value)}
           />
-          {empty && <small className="bad" id="say-why">Say why, so the supplier can be told.</small>}
+          {empty && <small className="bad" id="say-why">{words.sayWhy}</small>}
         </div>
         {people}
         <div className="acts">
           <button className="main" disabled={busy || !by}>
-            Reject invoice
+            {words.rejectInvoice}
           </button>
           <button
             type="button"
@@ -261,7 +266,7 @@ function End(props: FormProps) {
               setBack(true);
             }}
           >
-            Back
+            {words.back}
           </button>
         </div>
       </form>
@@ -275,7 +280,7 @@ function End(props: FormProps) {
       <div className="acts">
         {props.retry && (
           <button type="button" className="main" onClick={props.retry}>
-            Check again
+            {words.checkAgain}
           </button>
         )}
         <button
@@ -285,10 +290,10 @@ function End(props: FormProps) {
           aria-describedby="left"
           onClick={props.sign}
         >
-          Sign
+          {words.sign}
         </button>
         <button type="button" autoFocus={back} disabled={busy} onClick={() => setAsking(true)}>
-          Reject
+          {words.reject}
         </button>
       </div>
     </div>
@@ -298,6 +303,7 @@ function End(props: FormProps) {
 /** Lo que se firmó, ya entendido como números y fechas. En una rechazada, lo que se había leído. */
 function Signed({ invoice }: { invoice: Invoice }) {
   const { final, reading } = invoice;
+  const words = useWords();
   const said: Partial<Record<Field, string | string[] | null>> = final
     ? { ...reading, ...final, supplier: reading?.supplier, tax_id: reading?.tax_id }
     : { ...reading };
@@ -308,8 +314,8 @@ function Signed({ invoice }: { invoice: Invoice }) {
         const text = Array.isArray(value) ? value.join(" + ") : value;
         return (
           <div className="row" key={field}>
-            <dt>{LABELS[field]}</dt>
-            <dd>{text || "None"}</dd>
+            <dt>{words.labels[field]}</dt>
+            <dd>{text || words.none}</dd>
           </div>
         );
       })}
@@ -318,17 +324,15 @@ function Signed({ invoice }: { invoice: Invoice }) {
 }
 
 function Story({ invoice }: { invoice: Invoice }) {
+  const words = useWords();
   return (
     <details className="story">
-      <summary>Where it came from</summary>
-      <p>
-        Sent by {invoice.sender || "nobody"}, in the email “{invoice.subject}”. File:{" "}
-        {invoice.file_name}.
-      </p>
+      <summary>{words.origin}</summary>
+      <p>{words.sentBy(invoice)}</p>
       <ol>
         {invoice.history.map((event, order) => (
           <li key={order}>
-            <time dateTime={event.at}>{moment(event.at)}</time> {told(event)}
+            <time dateTime={event.at}>{moment(event.at, words)}</time> {told(event, words)}
           </li>
         ))}
       </ol>

@@ -1,8 +1,8 @@
 // La fila de facturas: las que esperan a una persona, o las terminadas.
 
 import { useEffect, useRef } from "react";
+import { useWords } from "./lang";
 import type { Row } from "./types";
-import { WORDS } from "./words";
 
 export function List(props: {
   rows: Row[];
@@ -45,14 +45,15 @@ export function List(props: {
 }
 
 function Status({ row }: { row: Row }) {
-  if (row.state !== "waiting") return <span>{WORDS.states[row.state]}</span>;
-  const [first, ...more] = row.reasons;
-  if (!first) return <span>All checks passed</span>;
+  const words = useWords();
+  if (row.state !== "waiting") return <span>{words.states[row.state]}</span>;
+  const [first, ...more] = words.reasons(row);
+  if (!first) return <span>{words.allPassed}</span>;
   const text = first.charAt(0).toUpperCase() + first.slice(1);
   return (
     <span className="bad">
       <span className="why-line">{text}</span>
-      {more.length > 0 && ` and ${more.length} more`}
+      {more.length > 0 && ` ${words.more(more.length)}`}
     </span>
   );
 }

@@ -1,27 +1,39 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { type FormProps, InvoiceForm } from "./InvoiceForm";
-import { explain } from "./InvoicePage";
+import { AddSupplier, ChangeAccount } from "./SupplierForms";
+import { WordsContext, firstLang, pickLang } from "./lang";
 import { Refused } from "./api";
 import { List } from "./List";
 import { Sheet, near, ring } from "./Sheet";
 import { INVOICE, checks } from "./sample";
-import { draftOf, issues } from "./state";
+import { draftOf, issues, taken } from "./state";
 import type { Box } from "./find";
-import type { Check, Field, Invoice, State, Trial } from "./types";
-import { WORDS, told } from "./words";
+import { type Check, FIELDS, type Field, type Invoice, type State, type Trial } from "./types";
+import { type Lang, WORDS, type Words, explain, told } from "./words";
+
+const EN = WORDS.en;
 
 const nothing = () => {};
 
-function form(one: Partial<Invoice> = {}, trial: Partial<Trial> = {}, more: Partial<FormProps> = {}) {
+const drawn = (what: ReactNode, lang: Lang = "en") =>
+  renderToStaticMarkup(<WordsContext value={WORDS[lang]}>{what}</WordsContext>);
+
+function form(
+  one: Partial<Invoice> = {},
+  trial: Partial<Trial> = {},
+  more: Partial<FormProps> = {},
+  lang: Lang = "en",
+) {
   const invoice = { ...INVOICE, ...one };
   const full = { checks: invoice.checks, blocked: null, ...trial };
-  return renderToStaticMarkup(
+  return drawn(
     <InvoiceForm
       invoice={invoice}
       draft={draftOf(invoice.reading)}
       trial={full}
-      issues={issues(full, [])}
+      issues={issues(full, [], WORDS[lang])}
       empty={false}
       looked
       busy={false}
@@ -45,6 +57,7 @@ function form(one: Partial<Invoice> = {}, trial: Partial<Trial> = {}, more: Part
       openCase={nothing}
       {...more}
     />,
+    lang,
   );
 }
 const signable = (html: string) => {
@@ -64,13 +77,13 @@ test("con los nueve controles bien se puede firmar, pero falta la firma", () => 
 test("hasta no mirar si cada dato se ve en el papel, no se puede firmar", () => {
   const html = form({}, {}, { looked: false });
   expect(signable(html)).toBe(false);
-  expect(html).toContain(WORDS.looking);
+  expect(html).toContain(EN.looking);
 });
 
 test("con algo escrito sin controlar no se puede firmar, pero sí rechazar", () => {
   const html = form({}, {}, { checked: false, message: "Not in the recording." });
   expect(signable(html)).toBe(false);
-  expect(html).toContain(WORDS.unchecked);
+  expect(html).toContain(EN.unchecked);
   expect(html).toContain('<button type="button">Reject</button>');
   expect(html.indexOf("Not in the recording.")).toBeGreaterThan(html.indexOf('id="f-total"'));
 });
@@ -101,7 +114,7 @@ test("cada casilla dice de qué motivo es, y lo que falta se anuncia", () => {
 });
 
 test("si la API no contesta, se puede pedir de nuevo, y rechazar no queda trabado", () => {
-  const html = form({}, {}, { checked: false, message: WORDS.offline, retry: nothing });
+  const html = form({}, {}, { checked: false, message: EN.offline, retry: nothing });
   expect(html).toContain(">Check again</button>");
   expect(html).toContain('<button type="button">Reject</button>');
   expect(form()).not.toContain("Check again");
@@ -132,7 +145,7 @@ test("una que no se pudo leer dice por qué y deja escribir", () => {
       { empty: true, issues: [] },
     );
     expect(html).toContain(reason.slice(5));
-    expect(html).toContain(WORDS.fillIn);
+    expect(html).toContain(EN.fillIn);
     expect(html).toContain('id="f-supplier"');
     expect(html).toContain("invoice.pdf</h2>");
     expect(signable(html)).toBe(false);
@@ -193,7 +206,7 @@ test("nada de lo que escriba un desconocido se ejecuta", () => {
 });
 
 test("cada paso del historial se cuenta en palabras", () => {
-  const event = (what: string, facts = {}, who = "Ana") => told({ at: "", who, what, facts });
+  const event = (what: string, facts = {}, who = "Ana") => told({ at: "", who, what, facts }, EN);
   const fixed = { total: { before: "1", now: "2" }, taxes: { before: ["3"], now: [] } };
   const signed = event("approved", { fixed, confirmed: ["dates"], unseen: ["due", "paper"] });
   expect(signed).toBe(
@@ -206,10 +219,10 @@ test("cada paso del historial se cuenta en palabras", () => {
 });
 
 test("cuando la API dice que no, se entiende por qué", () => {
-  expect(explain(new TypeError("Failed to fetch"))).toBe(WORDS.offline);
-  expect(explain(new Refused(500, "error"))).toBe(WORDS.offline);
-  expect(explain(new Refused(409, "supplier_exists"))).toContain("already a supplier");
-  expect(explain(new Refused(422, "cannot_use", { field: "due" }))).toContain("due date");
+  expect(explain(new TypeError("Failed to fetch"), EN)).toBe(EN.offline);
+  expect(explain(new Refused(500, "error"), EN)).toBe(EN.offline);
+  expect(explain(new Refused(409, "supplier_exists"), EN)).toContain("already a supplier");
+  expect(explain(new Refused(422, "cannot_use", { field: "due" }), EN)).toContain("due date");
 });
 
 const page = { width: 595, height: 842, pieces: [], notes: [] };
@@ -226,7 +239,7 @@ test("el papel marca el dato elegido, rodea lo dudoso y lleva el sello al final"
   const html = renderToStaticMarkup(<Sheet {...paper} />);
   expect(html).toContain('class="hit on"');
   expect(html).toContain('class="pencil"');
-  const done = renderToStaticMarkup(<Sheet {...paper} stamp={{ word: "SIGNED", who: "Ana" }} />);
+  const done = renderToStaticMarkup(<Sheet {...paper} stamp={{ kind: "signed", who: "Ana" }} />);
   expect(done).toContain("SIGNED");
 });
 
@@ -242,4 +255,157 @@ test("al acercar, el dato queda adentro y no se sale de la hoja", () => {
   expect(view.y + view.h).toBeLessThanOrEqual(page.height);
   expect(view.y).toBeLessThan(box.y);
   expect(ring(box)).not.toContain("NaN");
+});
+
+/** Los textos que se ven, y los que lee un lector de pantalla. */
+const texts = (html: string) =>
+  new Set(
+    [...html.matchAll(/>([^<>]*\p{L}{2}[^<>]*)</gu), ...html.matchAll(/alt="([^"]+)"/g)].map((one) =>
+      one[1]!.trim(),
+    ),
+  );
+
+test("en castellano no queda nada en inglés, y al revés", () => {
+  const all = checks(...INVOICE.checks.map(({ rule }) => ({ rule })));
+  const first = { reason: "repeated", case: "3" };
+  const facts = { fixed: { due: { before: "1", now: "" } }, confirmed: ["dates"], unseen: ["due", "paper"] };
+  const whats = ["received", "read", "noticed", "approved", "rejected", "loaded", "load_refused"];
+  const history = [...whats, "n8n_did_not_answer"].map((what) => ({ at: INVOICE.arrived, who: "ai", what, facts }));
+  const reading = { ...INVOICE.reading!, supplier: null, taxes: ["1", "2"] };
+  const supplier = { id: 1, name: "ACME", tax_id: "1", currency: "ARS", account: "2", direct_debit: false };
+  const rows = (["received", "waiting", "approved", "loaded", "rejected"] as State[]).map((state, id) => ({
+    ...INVOICE, id, state,
+  }));
+  const stopped = { ...INVOICE, id: 9, reasons: ["one", "two"], reasons_es: ["uno", "dos"] };
+  const box = { ...paper.spots("total")[0]!, exact: false, text: "9" };
+  const everything = (lang: Lang) => {
+    const words = WORDS[lang];
+    const doubts = (["blank", "crowded", "lost"] as const).map((why) => ({ why, field: "due" as const }));
+    return [
+      form({ history }, { checks: all }, { onPaper: () => [box], copyPaper: nothing, selected: "taxes" }, lang),
+      form({}, { checks: all, blocked: first }, {}, lang),
+      form({ reading }, {}, { looked: false, retry: nothing, by: "" }, lang),
+      form({ reading: null, problem: "locked", reasons: ["en"], reasons_es: ["es"] }, {}, { empty: true }, lang),
+      form({}, {}, { issues: issues({ checks: [], blocked: null }, [...doubts, { why: "undrawn" }], words) }, lang),
+      ...rows.map(({ state }) => form({ state, history, erp_id: 12 }, {}, { next: nothing }, lang)),
+      drawn(<List rows={[...rows, stopped]} openId={9} link={String} open={nothing} />, lang),
+      drawn(<Sheet {...paper} sheets={[page, page]} />, lang),
+      drawn(<Sheet {...paper} stamp={{ kind: "signed", who: "Ana" }} />, lang),
+      drawn(<Sheet {...paper} stamp={{ kind: "rejected", who: "Ana" }} />, lang),
+      drawn(<Sheet {...paper} sheets={[]} />, lang),
+      drawn(<Sheet {...paper} sheets={[]} failed />, lang),
+      drawn(<AddSupplier reading={reading} by="" busy={false} add={nothing} />, lang),
+      drawn(<ChangeAccount supplier={supplier} account="3" by="" busy={false} change={nothing} />, lang),
+    ].join("");
+  };
+  const english = texts(everything("en"));
+  const both = [...texts(everything("es"))].filter((text) => english.has(text));
+  const data = ["Papelera del Sur", "Ana", "Bruno", "ARS", "USD", "EUR", "invoice.pdf", "Total"];
+  expect(both.filter((text) => !data.includes(text))).toEqual([]);
+  expect(english.size).toBeGreaterThan(70);
+});
+
+const refusals = ["repeated", "unknown_supplier", "cannot_use", "not_found", "unknown_reviewer", "needs_a_reason",
+  "supplier_exists", "unconfirmed", "not_recorded", "otra cosa"];
+const mail = { sender: "", subject: "A", file_name: "a.pdf" };
+/** Los textos que se arman con datos, ya armados: uno por cada cosa distinta que pueden decir. */
+const BUILT: Record<string, (words: Words) => string[]> = {
+  titled: (w) => [w.titled("ACME")],
+  the: (w) => FIELDS.map(w.the),
+  signer: (w) => [w.signer("the checks")],
+  why: (w) => [w.why({ why: "en", why_es: "es" })!],
+  reasons: (w) => w.reasons({ reasons: ["en"], reasons_es: ["es"] }),
+  toReview: (w) => [w.toReview(1)],
+  done: (w) => [w.done(1)],
+  more: (w) => [w.more(1)],
+  page: (w) => [w.page(1)],
+  pageOf: (w) => [w.pageOf(1, 2)],
+  by: (w) => [w.by("Ana")],
+  passed: (w) => [w.passed(1, 9), w.passed(9, 9)],
+  passedBut: (w) => [w.passedBut(9)],
+  outcome: (w) => (["approved", "loaded", "rejected"] as const).map((state) => w.outcome({ state }, "Ana", 1)),
+  paperSays: (w) => [w.paperSays("1")],
+  doubt: (w) => (["blank", "crowded", "lost", "undrawn"] as const).flatMap((why) => [w.doubt(why), w.doubt(why, "due")]),
+  blocked: (w) => refusals.flatMap((reason) => [w.blocked(reason), w.blocked(reason, "due")]),
+  refused: (w) => refusals.flatMap((reason) => [w.refused(reason), w.refused(reason, "due")]),
+  gone: (w) => (["approved", "rejected"] as const).flatMap((state) => [w.gone({ state }, ""), w.gone({ state }, "Ana")]),
+  fromNowOn: (w) => [w.fromNowOn("ACME", "1")],
+  sentBy: (w) => [w.sentBy(mail)],
+  "told.read": (w) => ["ai", "recorded", "rules", ""].map(w.told.read),
+  "told.signed": (w) => [w.told.signed("Ana")],
+  "told.fixed": (w) => [w.told.fixed("-", "1", "2")],
+  "told.checked": (w) => [w.told.checked("-")],
+  "told.unseen": (w) => [w.told.unseen("-")],
+  "told.rejected": (w) => [w.told.rejected("Ana", "-")],
+  "told.loaded": (w) => [w.told.loaded("1")],
+  "told.different": (w) => [w.told.different("-")],
+};
+
+/** Todo lo que dice un idioma, fijo o armado, con su nombre. */
+function said(words: Words, group: object = words, path = ""): [string, string][] {
+  return Object.entries(group).flatMap(([key, value]): [string, string][] => {
+    const name = path + key;
+    if (typeof value === "string") return [[name, value]];
+    if (typeof value === "object") return said(words, value, `${name}.`);
+    return BUILT[name]!(words).map((text, i) => [`${name} ${i}`, text]);
+  });
+}
+
+test("cada texto está traducido, y entero", () => {
+  const english = new Map(said(EN));
+  const spanish = said(WORDS.es).filter(([key]) => key !== "other");
+  expect(spanish.length).toBeGreaterThan(150);
+  expect(spanish.filter(([key, text]) => english.get(key) === text)).toEqual([["labels.total", "Total"]]);
+  const mixed = /\b(the|this|that|is|are|was|not|by|of|and|with|it|to|in|on|nobody|somebody)\b/i;
+  expect(spanish.filter(([, text]) => mixed.test(text))).toEqual([]);
+});
+
+test("en castellano tampoco se escapan los nombres que usa la API", () => {
+  const event = (what: string, who: string, facts = {}) => told({ at: "", who, what, facts }, WORDS.es);
+  expect(event("load_refused", "n8n", { differs_in: ["due", "total"] })).toContain("(el vencimiento + el total)");
+  expect(event("approved", "the checks")).toBe("Firmó el control automático.");
+  const history = [{ at: "", who: "the checks", what: "approved", facts: {} }];
+  expect(form({ state: "approved", history }, {}, {}, "es")).toContain("La firmó el control automático.");
+  expect(form({ state: "approved", history })).toContain("Signed by the checks.");
+});
+
+test("el idioma que pidió la dirección se recuerda: al abrir una factura, la dirección cambia", () => {
+  const kept = new Map<string, string>();
+  const visit = (search: string) => {
+    vi.stubGlobal("location", { search });
+    vi.stubGlobal("navigator", { language: "en-US" });
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+    });
+    return firstLang();
+  };
+  try {
+    expect(visit("")).toBe("en");
+    expect(kept.size).toBe(0); // lo que eligió el navegador no se anota: puede cambiar
+    expect(visit("?lang=es")).toBe("es");
+    expect(visit("")).toBe("es");
+    vi.stubGlobal("localStorage", undefined);
+    expect(firstLang()).toBe("en");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("lo que se tildó en un idioma vale en el otro, y se manda siempre igual", () => {
+  const trial = { ...failed({ rule: "dates" }), blocked: null };
+  const [english] = issues(trial, [], EN);
+  const spanish = issues(trial, [], WORDS.es);
+  const sure = { [english!.key]: english!.why };
+  expect(spanish[0]!.text).toBe("Dates falló.");
+  expect(taken(spanish, sure)).toEqual(taken([english!], sure));
+  expect(taken(spanish, sure).read).toEqual({ dates: "dates failed" });
+});
+
+test("el idioma lo dice la dirección, si no el que se eligió, y si no el navegador", () => {
+  expect(pickLang("?lang=es", "en", "en-US")).toBe("es");
+  expect(pickLang("?lang=en", "es", "es-AR")).toBe("en");
+  expect(pickLang("", "es", "en-US")).toBe("es");
+  expect(pickLang("", null, "es-419")).toBe("es");
+  expect(pickLang("", null, "pt-BR")).toBe("en");
 });

@@ -16,7 +16,8 @@ export interface Check {
   rule: string;
   ok: boolean;
   facts: Record<string, unknown>;
-  why: string | null;
+  why: string | null; // en inglés. Es, además, el que se compara al firmar
+  why_es: string | null;
   fields: Field[];
 }
 
@@ -43,6 +44,7 @@ export interface Row {
   total: string | null;
   problem: string | null;
   reasons: string[];
+  reasons_es: string[];
 }
 
 export interface Event {

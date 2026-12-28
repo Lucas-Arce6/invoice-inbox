@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { type Api, Refused } from "./api";
 import { plain } from "./find";
 import { InvoiceForm, signerOf } from "./InvoiceForm";
+import { useWords } from "./lang";
 import { Sheet } from "./Sheet";
 import {
   type Draft,
@@ -19,10 +20,21 @@ import {
 import { AddSupplier, ChangeAccount } from "./SupplierForms";
 import { type Field, FIELDS, type Invoice, type Supplier, type Trial, type Values } from "./types";
 import { spots, usePaper } from "./usePaper";
-import { LABELS, WORDS } from "./words";
+import { type Words, explain, isOffline } from "./words";
 
 const SOON = 3000; // cada cuánto se mira si ya llegó a Dolibarr, en milisegundos
 const PATIENCE = 20; // y cuántas veces
+
+/** Lo último que hay que decir. Se escribe al mostrarlo, por si en el medio se cambia de idioma. */
+interface Said {
+  in: (words: Words) => ReactNode;
+  offline?: boolean;
+}
+
+const saying = (error: unknown): Said => ({
+  in: (words) => explain(error, words),
+  offline: isOffline(error),
+});
 
 export interface PageProps {
   api: Api;
@@ -42,13 +54,14 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function InvoicePage(props: PageProps) {
   const { api, id, by, drafts, changed } = props;
   const [invoice, setInvoice] = useState<Invoice>();
-  const [lost, setLost] = useState<string>();
+  const [lost, setLost] = useState<{ error: unknown }>();
+  const words = useWords();
 
   useEffect(() => {
     let here = true;
     api.invoice(id).then(
       (found) => here && setInvoice(found),
-      (error) => here && setLost(explain(error)),
+      (error) => here && setLost({ error }),
     );
     return () => {
       here = false;
@@ -76,10 +89,10 @@ export function InvoicePage(props: PageProps) {
   if (lost)
     return (
       <section className="form">
-        <h2>{lost}</h2>
+        <h2>{explain(lost.error, words)}</h2>
       </section>
     );
-  if (!invoice) return <section className="form">Opening the invoice…</section>;
+  if (!invoice) return <section className="form">{words.opening}</section>;
   return (
     <Open
       {...props}
@@ -94,12 +107,13 @@ export function InvoicePage(props: PageProps) {
 
 function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoice) => void }) {
   const { api, id, by, drafts, changed, invoice, setInvoice } = props;
+  const words = useWords();
   const waiting = invoice.state === "waiting";
   const [draft, setDraft] = useState(() => drafts.get(id) ?? draftOf(invoice.reading));
   const [trial, setTrial] = useState<Trial>({ checks: invoice.checks, blocked: null });
   const [tried, setTried] = useState<Values>(); // con qué correcciones se hicieron los controles
   const [busy, setBusy] = useState(waiting); // al abrirla se piden los controles
-  const [message, setMessage] = useState<ReactNode>(null);
+  const [message, setMessage] = useState<Said | null>(null);
   const [picked, setPicked] = useState<Field>();
   const [turned, setTurned] = useState<number>();
 
@@ -110,7 +124,7 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
   const unread = invoice.problem !== null && !invoice.reading;
   const untouched = Object.keys(values).length === 0;
   const empty = unread && untouched;
-  const issues = empty ? [] : issuesOf(trial, waiting ? paper.doubts : []);
+  const issues = empty ? [] : issuesOf(trial, waiting ? paper.doubts : [], words);
   const selected = picked ?? issues[0]?.fields.at(-1) ?? "total";
   const onPaper = (field: Field) => spots(paper.places, field);
   const number = turned ?? onPaper(selected)[0]?.sheet ?? 0;
@@ -138,7 +152,7 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
       } catch (error) {
         if (mine !== turn.current) return false;
         if (isStale(error)) await refresh(now);
-        else setMessage(explain(error));
+        else setMessage(saying(error));
         return false;
       } finally {
         if (mine === turn.current) setBusy(false);
@@ -158,15 +172,16 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
       const now = await api.invoice(id);
       setInvoice(now);
       changed();
-      setMessage(
-        isDone(now.state) ? (
-          <Lost typed={typed}>{WORDS.gone(now, signerOf(now) || "Somebody")}</Lost>
-        ) : (
-          "This invoice changed while you were looking at it. Check it again."
-        ),
-      );
+      setMessage({
+        in: (words) =>
+          isDone(now.state) ? (
+            <Lost typed={typed}>{words.gone(now, signerOf(now, words))}</Lost>
+          ) : (
+            words.changed
+          ),
+      });
     } catch (error) {
-      setMessage(explain(error));
+      setMessage(saying(error));
     }
   };
 
@@ -187,7 +202,7 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
       else {
         // Dijo que no porque algo cambió desde los últimos controles: se piden de nuevo, para verlo.
         const old = error instanceof Refused && !(await check(values, invoice.version));
-        if (!old) setMessage(explain(error));
+        if (!old) setMessage(saying(error));
       }
     } finally {
       setBusy(false);
@@ -240,7 +255,6 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
     // En un celular, elegir en el papel no tiene que abrir el teclado encima.
     if (matchMedia("(hover: hover)").matches) document.getElementById(`f-${field}`)?.focus();
   };
-  const word = WORDS.stamp[invoice.state];
   return (
     <>
       <Sheet
@@ -252,7 +266,14 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
         selected={selected}
         doubted={waiting ? issues.flatMap((issue) => issue.fields) : []}
         pick={pick}
-        stamp={word ? { word, who: signerOf(invoice) } : undefined}
+        stamp={
+          isDone(invoice.state)
+            ? {
+                kind: invoice.state === "rejected" ? "rejected" : "signed",
+                who: signerOf(invoice, words),
+              }
+            : undefined
+        }
       />
       <InvoiceForm
         invoice={invoice}
@@ -263,7 +284,7 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
         looked={paper.looked}
         busy={busy}
         checked={same(values, tried)}
-        message={message}
+        message={message?.in(words)}
         reviewers={props.reviewers}
         by={by}
         selected={selected}
@@ -277,7 +298,7 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
           keep({ ...draft, sure: yes ? { ...rest, [key]: why } : rest });
         }}
         retry={
-          message === WORDS.offline && !same(values, tried)
+          message?.offline && !same(values, tried)
             ? () => void check(values, invoice.version)
             : null
         }
@@ -304,12 +325,8 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
 const isStale = (error: unknown) =>
   error instanceof Refused && ["changed", "not_waiting"].includes(error.reason);
 
-export function explain(error: unknown): string {
-  if (!(error instanceof Refused) || error.status >= 500) return WORDS.offline;
-  return WORDS.refused(error.reason, error.facts.field as Field | undefined);
-}
-
 function Lost({ typed, children }: { typed: Values; children: ReactNode }) {
+  const words = useWords();
   const fields = FIELDS.filter((field) => field in typed);
   return (
     <>
@@ -318,7 +335,7 @@ function Lost({ typed, children }: { typed: Values; children: ReactNode }) {
         <ul>
           {fields.map((field) => (
             <li key={field}>
-              {LABELS[field]}: {[typed[field]].flat().join(" + ") || "empty"}
+              {words.labels[field]}: {[typed[field]].flat().join(" + ") || words.empty}
             </li>
           ))}
         </ul>

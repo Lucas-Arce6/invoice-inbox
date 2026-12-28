@@ -312,6 +312,7 @@ class Desk:
     # --- Por dentro -----------------------------------------------------------------------------
 
     def _row(self, case: Case, checks: Sequence[Check]) -> dict:
+        waiting = case.state == "waiting"
         return {
             "id": case.id,
             "state": case.state,
@@ -323,7 +324,8 @@ class Desk:
             "number": case.reading.number if case.reading else None,
             "total": case.reading.total if case.reading else None,
             "problem": case.problem,
-            "reasons": reasons(case, checks) if case.state == "waiting" else [],
+            "reasons": reasons(case, checks) if waiting else [],
+            "reasons_es": reasons(case, checks, "es") if waiting else [],
         }
 
     def _case(self, case_id: int) -> Case:

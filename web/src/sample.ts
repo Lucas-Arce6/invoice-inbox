@@ -11,7 +11,7 @@ const RULES = [
 export const checks = (...failed: Partial<Check>[]): Check[] =>
   RULES.map((rule) => {
     const bad = failed.find((one) => one.rule === rule);
-    const base = { rule, ok: !bad, facts: {}, why: bad ? `${rule} failed` : null, fields: [] };
+    const base = { rule, ok: !bad, facts: {}, why: bad ? `${rule} failed` : null, why_es: bad ? `${rule} falló` : null, fields: [] };
     return { ...base, ...bad };
   });
 
@@ -27,6 +27,7 @@ export const INVOICE: Invoice = {
   total: "121.000,00",
   problem: null,
   reasons: [],
+  reasons_es: [],
   version: 1,
   read_by: "ai",
   reading: {
