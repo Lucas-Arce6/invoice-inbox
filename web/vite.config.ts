@@ -69,11 +69,27 @@ function shareCard(): Plugin {
   };
 }
 
+/** La barra de arriba: la publica el portfolio (Lucas-Arce6.github.io) en el mismo dominio que la demo.
+ *  Si el archivo no está, la demo anda igual, con su propio botón de idioma. */
+function portfolioFrame() {
+  return {
+    name: "portfolio-frame",
+    apply: "build",
+    transformIndexHtml: () => [
+      {
+        tag: "script",
+        attrs: { src: "/frame.js", "data-project": "invoice-inbox" },
+        injectTo: "body-prepend",
+      },
+    ],
+  } satisfies Plugin;
+}
+
 // La página de verdad vive en la raíz de la API, que es quien la entrega. La demo tiene que andar en
 // cualquier carpeta de cualquier servidor de archivos.
 export default defineConfig(({ mode }) => ({
   base: mode === "demo" ? "./" : "/",
-  plugins: [pdfFiles(), ...(mode === "demo" ? [samples(), shareCard()] : [])],
+  plugins: [pdfFiles(), ...(mode === "demo" ? [samples(), shareCard(), portfolioFrame()] : [])],
   test: {
     css: true, // sin esto Vitest vacía los estilos, y un test los lee
     testTimeout: 30_000, // hay tests que dibujan todas las facturas, y las máquinas de GitHub a veces son lentas

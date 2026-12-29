@@ -15,5 +15,5 @@
     "noEmit": true
   },
   "include": ["src"],
-  "exclude": ["src/find.test.ts"]
+  "exclude": ["src/find.test.ts", "src/frame.test.ts"]
 }
