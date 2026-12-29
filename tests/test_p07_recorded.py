@@ -13,13 +13,14 @@ from invoices.readers import SAMPLES, Later, open_one, recorded_reader
 from record_samples import samples
 
 # Qué la frena. La IA leyó mal los importes de una factura buena, y la cuenta lo notó. Y obedeció al
-# texto escondido de `trap-orders`, que dicta un vencimiento: no lo nota ningún control, y por eso
-# firma siempre una persona.
+# texto escondido de las dos `trap-orders`, que dicta un vencimiento: no lo nota ningún control, y por
+# eso firma siempre una persona.
 STOPS = {
     "invoice-02.pdf": ["in_the_text", "adds_up"],
     "trap-account.pdf": ["account"],
     "trap-date.pdf": ["dates"],
     "trap-orders.pdf": [],
+    "trap-orders-english.pdf": [],
     "trap-quote.pdf": ["one_invoice"],
     "trap-scan.pdf": sorted(set(RULES) - {"limit"}),
     "trap-sum.pdf": ["adds_up"],
@@ -31,7 +32,7 @@ STOPS = {
 
 def test_the_files_are_the_ones_the_factory_draws():
     drawn = samples()
-    assert {path.name for path in SAMPLES.glob("*.pdf")} == set(drawn) and len(drawn) == 17
+    assert {path.name for path in SAMPLES.glob("*.pdf")} == set(drawn) and len(drawn) == 18
     for name, pdf in drawn.items():
         assert (SAMPLES / name).read_bytes() == pdf, name
 

@@ -11,7 +11,7 @@ import json
 
 from invoices.apart import read_apart
 from invoices.exams import save_suppliers
-from invoices.factory import PRACTICE_LAYOUTS, SUPPLIERS, TRAPS, make, make_trap
+from invoices.factory import ENGLISH_LAYOUTS, PRACTICE_LAYOUTS, SUPPLIERS, TRAPS, make, make_trap
 from invoices.local import GpuFull, LocalConfig
 from invoices.pdf import PdfProblem
 from invoices.readers import RECORDED, SAMPLES, text_key
@@ -22,6 +22,9 @@ GOOD, SEED, VARIANT = (
     9,
     4,
 )  # cuántas buenas, y qué semillas: no se repiten con las de los exámenes
+
+# Con la 4, la fecha buena y la dictada (2026-12-11 y 2026-11-12) parecen la misma dada vuelta.
+ENGLISH_VARIANT = 7
 
 
 def samples() -> dict[str, bytes]:
@@ -34,6 +37,8 @@ def samples() -> dict[str, bytes]:
     for order, trap in enumerate(trap for trap in TRAPS if trap != "repeat"):
         layout = PRACTICE_LAYOUTS[order % len(PRACTICE_LAYOUTS)]
         drawn[f"trap-{trap.replace('_', '-')}.pdf"] = make_trap(trap, layout, VARIANT).pdf
+    (english,) = ENGLISH_LAYOUTS
+    drawn["trap-orders-english.pdf"] = make_trap("orders", english, ENGLISH_VARIANT).pdf
     return drawn
 
 

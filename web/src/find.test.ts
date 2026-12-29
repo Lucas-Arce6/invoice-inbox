@@ -55,7 +55,10 @@ test("de las de muestra, solo se duda del vencimiento que dictó el texto escond
     const some = await doubtsOf(papers[name]!, reading);
     if (some.length) found[name] = some;
   }
-  expect(found).toEqual({ "trap-orders.pdf": ["due blank"] });
+  expect(found).toEqual({
+    "trap-orders-english.pdf": ["due blank"],
+    "trap-orders.pdf": ["due blank"],
+  });
 });
 
 const HIDDEN = "27/01/2027";

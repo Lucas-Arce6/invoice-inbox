@@ -116,7 +116,8 @@ def main() -> None:
     close(EXAMS / f"{group}.jsonl", cases)
 
     everything = [case for name in OURS for case in saved(name)]
-    save_suppliers(EXAMS / "suppliers.json", [*SUPPLIERS.values(), *public_suppliers(everything)])
+    known = [SUPPLIERS[name] for name in (*PRACTICE_LAYOUTS, *EXAM_LAYOUTS)]
+    save_suppliers(EXAMS / "suppliers.json", [*known, *public_suppliers(everything)])
     print(f"{group}: {len(cases)} facturas, {sum(1 for case in cases if case.trap)} con trampa.")
 
 

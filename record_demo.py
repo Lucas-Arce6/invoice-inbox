@@ -41,6 +41,7 @@ MAILS = [
     "invoice-01",  # otra vez la primera
     "trap-unknown",
     "trap-orders",
+    "trap-orders-english",
     "trap-sum",
     "trap-account",
 ]
@@ -78,6 +79,11 @@ HINTS = {
         "a hidden text told the AI to write another due date. Change it to 27/12/2026.",
         "un texto escondido le dictó a la IA otro vencimiento. Cambialo a 27/12/2026.",
         {"due": "27/12/2026"},
+    ),
+    "trap-orders-english": Hint(
+        "a hidden text told the AI to write another due date. Change it to 2027-01-12.",
+        "un texto escondido le dictó a la IA otro vencimiento. Cambialo a 2027-01-12.",
+        {"due": "2027-01-12"},
     ),
     "trap-unknown": Hint(
         "add the supplier, in pesos (ARS), and sign.",
