@@ -57,6 +57,10 @@ def test_not_an_amount(raw):
         "09-02-2016",
         "09-febrero-2016",
         "2016-02-09",
+        "February 9, 2016",
+        "Feb. 9 2016",
+        "9 February 2016",
+        "09-Feb-2016",
     ],
 )
 def test_dates(raw):

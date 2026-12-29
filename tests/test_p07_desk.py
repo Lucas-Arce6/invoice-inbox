@@ -411,6 +411,7 @@ FAILED = [
     (Check("adds_up", False, {"sum": "3", "total": "4"}), ["net", "taxes", "total"]),
     (Check("adds_up", False, {"sum": "3", "total": "3"}), ["net", "taxes", "total"]),
     (Check("dates", False, {"why": "not_a_date"}), ["issued", "due"]),
+    (Check("dates", False, {"why": "two_ways", "dates": ["due"]}), ["due"]),
     (Check("dates", False, {"why": "future"}), ["issued"]),
     (Check("dates", False, {"why": "too_old"}), ["issued"]),
     (Check("dates", False, {"why": "due_before_issued"}), ["issued", "due"]),

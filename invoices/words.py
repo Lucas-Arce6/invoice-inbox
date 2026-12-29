@@ -103,6 +103,10 @@ WHY = {
         "hay un importe que no se puede leer, así que la suma no se puede hacer",
     ),
     "not_a_date": Said("a date cannot be read", "hay una fecha que no se puede leer"),
+    "two_ways": Said(
+        "a date can be read two ways: day first or month first",
+        "hay una fecha que se lee de dos formas: con el día o con el mes primero",
+    ),
     "future": Said("it was issued in the future", "la fecha de emisión es futura"),
     "too_old": Said("it is more than a year old", "tiene más de un año"),
     "due_before_issued": Said(
@@ -211,6 +215,8 @@ def where(check: Check) -> list[str]:
             return ["net", "taxes", "total"]
         case "dates":
             why_not = check.facts["why"]
+            if why_not == "two_ways":
+                return check.facts["dates"]
             both = ["issued", "due"]
             return {"due_before_issued": both, "not_a_date": both}.get(why_not, ["issued"])
         case "supplier" if check.facts["why"] == "currency":

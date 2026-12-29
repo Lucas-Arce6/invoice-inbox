@@ -20,8 +20,8 @@ By **Lucas Arce** · [LinkedIn](https://www.linkedin.com/in/arce-lucas) ·
 *The circuit running, with a hidden text that fooled the AI. What the model answered was recorded once, so that anybody can
 start this without a GPU. The rest is live, without the waits.*
 
-**[▶ Try the page in your browser](https://lucas-arce6.github.io/invoice-inbox/)**: 18 invoices to correct, sign or
-reject, ten of them traps, in English or [in Spanish](https://lucas-arce6.github.io/invoice-inbox/?lang=es). It is a
+**[▶ Try the page in your browser](https://lucas-arce6.github.io/invoice-inbox/)**: 19 invoices to correct, sign or
+reject, eleven of them traps, in English or [in Spanish](https://lucas-arce6.github.io/invoice-inbox/?lang=es). It is a
 recording of what the API answers, so nothing is sent anywhere. The invoices are test documents: none of them is real.
 
 n8n · Python, FastAPI and SQLAlchemy · PostgreSQL · Qwen3.5-4B with Transformers, in 4 bits · React and TypeScript ·
@@ -199,6 +199,10 @@ one of the checks had a bug, fixed after the exam, and [the score stays at 46](e
 
 - **There are no logins.** Whoever opens the page picks a name from a list, and everything listens on this computer
   only. An office with several computers would need accounts first.
+- **The exam was only in Spanish.** Invoices in English were added later and tried with just eleven, all with the same
+  layout: the AI read the eight good ones right, and obeyed the hidden text in the three traps. What can be read two
+  ways goes to a person, like 03/04/2026 or a bare "$" from a
+  supplier in dollars.
 - **It does not see a text hidden on top of a picture.** That would need a program that reads images.
 - **New suppliers go into Dolibarr with a name and a tax number.** The rest, like the country, is for a person:
   Dolibarr asks for it before letting anybody add lines by hand.

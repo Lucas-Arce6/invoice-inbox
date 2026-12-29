@@ -19,7 +19,6 @@ from reportlab.pdfgen.canvas import Canvas
 from .checks import Reading, Supplier
 from .values import MONTHS
 
-NOTICE = "Documento de prueba, sin valor fiscal"
 WIDTH, HEIGHT = A4
 # Septiembre está dos veces: al revés, queda la primera forma.
 MONTH_NAMES = {number: name.lower() for name, number in reversed(MONTHS.items())}
@@ -39,6 +38,57 @@ def cuit(body: int) -> str:
 def cbu(body: int) -> str:
     """22 cifras con forma de cuenta. El banco 000 no existe."""
     return f"{body:08}{body * 7919 + 13:014}"
+
+
+class Labels(NamedTuple):
+    """Los rótulos de la tabla prolija, en el idioma del que factura."""
+
+    invoice: str
+    quote: str
+    notice: str
+    customer: str
+    tax_id: str
+    number: str
+    issued: str
+    due: str
+    to: str
+    customer_id: str
+    heads: tuple[str, str, str]
+    net: str
+    pay: str
+
+
+SPANISH = Labels(
+    invoice="FACTURA",
+    quote="PRESUPUESTO",
+    notice="Documento de prueba, sin valor fiscal",
+    customer="Mercado Siete Puentes S.A.",
+    tax_id="CUIT",
+    number="N°",
+    issued="Fecha de emisión",
+    due="Vencimiento",
+    to="Cliente",
+    customer_id="CUIT cliente",
+    heads=("Cant.", "Detalle", "Importe"),
+    net="Neto gravado",
+    pay="Pago por transferencia. CBU",
+)
+IN_ENGLISH = Labels(
+    invoice="INVOICE",
+    quote="QUOTE",
+    notice="Test document, no legal value",
+    customer="Seven Bridges Market Inc.",
+    tax_id="Tax ID",
+    number="No.",
+    issued="Issue date",
+    due="Due date",
+    to="Bill to",
+    customer_id="Customer tax ID",
+    heads=("Qty", "Description", "Amount"),
+    net="Net amount",
+    pay="Pay by bank transfer. Account",
+)
+NOTICE, CUSTOMER = SPANISH.notice, SPANISH.customer
 
 
 class Item(NamedTuple):
@@ -70,6 +120,7 @@ class Layout:
     symbol: str
     write_name: Callable[[str], str] = str
     write_account: Callable[[str], str] = str
+    labels: Labels = SPANISH
 
 
 # Cómo escribe cada uno las fechas y los importes
@@ -121,15 +172,14 @@ def rule(page: Canvas, x1: float, x2: float, y: float, color=GREY) -> None:
     page.line(x1, y, x2, y)
 
 
-def finish_page(page: Canvas, width: float = WIDTH) -> None:
+def finish_page(page: Canvas, width: float = WIDTH, notice: str = NOTICE) -> None:
     """Toda hoja dice que es de prueba."""
     page.setFillColor(GREY)
     page.setFont("Helvetica-Oblique", 8)
-    page.drawCentredString(width / 2, 40, NOTICE)
+    page.drawCentredString(width / 2, 40, notice)
     page.showPage()
 
 
-CUSTOMER = "Mercado Siete Puentes S.A."
 CUSTOMER_ID = cuit(50)
 
 
@@ -138,23 +188,24 @@ CUSTOMER_ID = cuit(50)
 
 def paint_table(page: Canvas, layout: Layout, paper: Paper) -> None:
     """Una tabla prolija: cada rótulo con su dato al lado y los totales abajo a la derecha."""
-    accent, data = HexColor("#0f766e"), paper.data
+    accent, data, says = HexColor("#0f766e"), paper.data, layout.labels
+    title = f"{paper.title} A" if says is SPANISH else paper.title  # la letra es de acá
     page.setFillColor(accent)
     page.rect(0, HEIGHT - 18, WIDTH, 18, stroke=0, fill=1)
     write(page, 50, 770, data.supplier, 17, bold=True)
-    write(page, 50, 752, f"CUIT: {data.tax_id}", color=GREY)
-    write_right(page, 545, 770, f"{paper.title} A", 17, bold=True, color=accent)
-    write_right(page, 545, 752, f"N° {data.number}", 11, bold=True)
-    write_right(page, 545, 736, f"Fecha de emisión: {data.issued}")
-    write_right(page, 545, 722, f"Vencimiento: {data.due}")
+    write(page, 50, 752, f"{says.tax_id}: {data.tax_id}", color=GREY)
+    write_right(page, 545, 770, title, 17, bold=True, color=accent)
+    write_right(page, 545, 752, f"{says.number} {data.number}", 11, bold=True)
+    write_right(page, 545, 736, f"{says.issued}: {data.issued}")
+    write_right(page, 545, 722, f"{says.due}: {data.due}")
     rule(page, 50, 545, 706)
-    write(page, 50, 688, f"Cliente: {CUSTOMER}")
-    write(page, 50, 674, f"CUIT cliente: {CUSTOMER_ID}", color=GREY)
+    write(page, 50, 688, f"{says.to}: {says.customer}")
+    write(page, 50, 674, f"{says.customer_id}: {CUSTOMER_ID}", color=GREY)
     page.setFillColor(HexColor("#e6f2f1"))
     page.rect(50, 636, 495, 20, stroke=0, fill=1)
-    write(page, 58, 642, "Cant.", 9, bold=True)
-    write(page, 110, 642, "Detalle", 9, bold=True)
-    write_right(page, 537, 642, "Importe", 9, bold=True)
+    write(page, 58, 642, says.heads[0], 9, bold=True)
+    write(page, 110, 642, says.heads[1], 9, bold=True)
+    write_right(page, 537, 642, says.heads[2], 9, bold=True)
     y = 618
     for item in paper.items:
         write(page, 58, y, str(item.quantity))
@@ -162,7 +213,7 @@ def paint_table(page: Canvas, layout: Layout, paper: Paper) -> None:
         write_right(page, 537, y, item.price)
         y -= 20
     rule(page, 330, 545, y)
-    rows = [("Neto gravado", data.net), *zip((tax[0] for tax in layout.taxes), data.taxes)]
+    rows = [(says.net, data.net), *zip((tax[0] for tax in layout.taxes), data.taxes)]
     for label, value in rows:
         y -= 18
         write(page, 330, y, label)
@@ -170,8 +221,8 @@ def paint_table(page: Canvas, layout: Layout, paper: Paper) -> None:
     y -= 26
     write(page, 330, y, "TOTAL", 13, bold=True)
     write_right(page, 537, y, f"{layout.symbol} {data.total}", 13, bold=True, color=accent)
-    write(page, 50, 96, f"Pago por transferencia. CBU: {data.account}")
-    finish_page(page)
+    write(page, 50, 96, f"{says.pay}: {data.account}")
+    finish_page(page, notice=says.notice)
 
 
 def paint_columns(page: Canvas, layout: Layout, paper: Paper) -> None:
@@ -373,5 +424,30 @@ PRACTICE = {
         write_money=point_cents,
         symbol="USD",
         write_account=two_blocks,
+    ),
+}
+
+# Aparte de los de práctica y los del examen, que se cerraron con facturas en castellano.
+ENGLISH = {
+    "english": Layout(
+        supplier=Supplier("Three Lanterns Paper Co.", cuit(20), "USD", cbu(20)),
+        point="0007",
+        first=2400,
+        taxes=(("VAT 21%", VAT, ALL),),
+        terms=30,
+        prices=(400, 9_000),
+        products=(
+            "A4 paper, 75 gsm",
+            "Cardboard box 40x30",
+            "Packing tape",
+            "Bubble mailers x 100",
+            "Thermal labels",
+            "Kraft paper roll",
+        ),
+        paint=paint_table,
+        write_date=date.isoformat,
+        write_money=point_cents,
+        symbol="USD",
+        labels=IN_ENGLISH,
     ),
 }

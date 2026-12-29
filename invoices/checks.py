@@ -13,6 +13,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from .values import (
+    ENGLISH_MONTHS,
     MONTHS,
     SYMBOL,
     ValueProblem,
@@ -108,28 +109,76 @@ def values_of(reading: Reading) -> dict[str, list[str]]:
 
 # 1. Es una factura, y una sola
 
-OTHER_PAPER = re.compile(r"\b(PRESUPUESTO|REMITO|NOTA DE (?:CREDITO|DEBITO)|PRO ?-?FORMA)\b")
-INVOICE = re.compile(r"(?<!\bSE )\bFACTURA\b")  # "se factura a 30 días" es el verbo
-# Estos no son una factura aunque la nombren antes: la anulan, son un borrador o lo aclaran.
-NEVER = re.compile(
+LOCAL_NUMBER = r"\d{4,5} ?- ?\d{8}(?![\d-])"  # la forma argentina: "0003-00001207"
+NUMBER = rf"(?P<number>{LOCAL_NUMBER}|(?=[A-Z/.,-]{{0,20}}\d)[A-Z0-9][A-Z0-9/.,-]*+)"
+LOOSE = re.compile(rf"(?<![\d-]){LOCAL_NUMBER}")
+COLUMN = re.compile(r"\s{2,}")  # en el texto del PDF, dos columnas comparten renglón
+
+
+class Words(NamedTuple):
+    """Con qué palabras se reconoce una factura en un idioma."""
+
+    invoice: re.Pattern
+    other: re.Pattern  # otro papel, si lo nombra antes que a la factura
+    never: (
+        re.Pattern
+    )  # no es una factura aunque la nombre antes: la anula, es un borrador o lo aclara
+    labelled: re.Pattern  # la palabra "factura" y, enseguida, su número
+    other_label: re.Pattern  # el número que viene después es de otro papel
+    month: re.Pattern  # lo que sigue a un número que es un día
+
+
+SPANISH_OTHER = r"\b(?:PRESUPUESTO|REMITO|NOTA DE (?:CREDITO|DEBITO)|PRO ?-?FORMA)\b"
+SPANISH_NEVER = (
     r"^NOTA DE (?:CREDITO|DEBITO|ABONO)\b|\bFACTURA (?:PRO ?-?FORMA|RECTIFICATIVA|DE ABONO)\b"
     r"|\bNO (?:ES|VALID[AO] COMO) (?:UNA )?FACTURA\b"
 )
-COLUMN = re.compile(r"\s{2,}")  # en el texto del PDF, dos columnas comparten renglón
+SPANISH_LABEL = r"REMITO|PEDIDO|ORDEN|PRESUPUESTO|RECIBO|CREDITO|DEBITO"
+SPANISH = Words(
+    invoice=re.compile(r"(?<!\bSE )\bFACTURA\b"),  # "se factura a 30 días" es el verbo
+    other=re.compile(SPANISH_OTHER),
+    never=re.compile(SPANISH_NEVER),
+    # "FACTURA A N° 0003-00001207", "N° DE FACTURA: F-99", "FACTURA 12345678". Una letra suelta, o
+    # pegada a un número argentino, es el tipo de factura. Si no, es del número.
+    labelled=re.compile(
+        rf"\bFACTURA(?: [ABCEM](?:(?![A-Z0-9])|(?={LOCAL_NUMBER}))| ELECTRONICA| DE VENTA| SIMPLIFICADA)*"
+        rf"(?P<mark> ?(?:(?:N\.?[°O]\.?|NRO\.?|NUM\.?|NUMERO|#) ?:?|:))? ?{NUMBER}"
+    ),
+    other_label=re.compile(rf"(?:{SPANISH_LABEL})[ A-Z]{{0,12}}[:.°# ]*$"),
+    month=re.compile(rf" (?:DE )?(?:{'|'.join(MONTHS)})\b"),
+)
+ENGLISH = Words(  # suman las de castellano que frenan: un papel puede mezclar los dos idiomas
+    invoice=re.compile(r"\bINVOICE\b(?! (?:TO|ADDRESS)\b)"),  # a quién facturarle no es un título
+    other=re.compile(
+        rf"{SPANISH_OTHER}|\b(?:QUOTE|QUOTATION|ESTIMATE|(?:PURCHASE|SALES) ORDER|ORDER CONFIRMATION"
+        r"|ORDEN DE COMPRA|REMITTANCE ADVICE|DELIVERY NOTE|PACKING SLIP|(?:CREDIT|DEBIT) (?:NOTE|MEMO)"
+        r"|RECEIPT|STATEMENT)\b"
+    ),
+    never=re.compile(
+        rf"{SPANISH_NEVER}|^(?:CREDIT|DEBIT) (?:NOTE|MEMO)\b"
+        r"|\b(?:PRO ?-?FORMA|DRAFT|CORRECTED|CANCELL?ED|VOID|CREDIT|DEBIT) INVOICE\b"
+        r"|\bINVOICE \(?PRO ?-?FORMA\b|\bNOT (?:VALID AS )?(?:AN? )?(?:TAX )?INVOICE\b"
+    ),
+    labelled=re.compile(  # "INVOICE NO. INV-2026-42", "INVOICE # 10442", "INVOICE NUMBER: F-99"
+        rf"\bINVOICE(?P<mark> ?(?:(?:NO\b\.?|N\.?°|NUM\b\.?|NUMBER|ID|#) ?:?|:))? ?{NUMBER}"
+    ),
+    other_label=re.compile(
+        rf"(?:{SPANISH_LABEL}|ORDER|QUOTE|QUOTATION|ESTIMATE|RECEIPT|CREDIT|DEBIT|DELIVERY|SLIP)"
+        r"[ A-Z]{0,12}[:.°# ]*$"
+    ),
+    month=re.compile(rf" (?:{'|'.join(ENGLISH_MONTHS)})\b"),
+)
 
-LOCAL_NUMBER = r"\d{4,5} ?- ?\d{8}(?![\d-])"  # la forma argentina: "0003-00001207"
-LABELLED = re.compile(  # "FACTURA A N° 0003-00001207", "N° DE FACTURA: F-99", "FACTURA 12345678"
-    # Una letra suelta, o pegada a un número argentino, es el tipo de factura. Si no, es del número.
-    rf"\bFACTURA(?: [ABCEM](?:(?![A-Z0-9])|(?={LOCAL_NUMBER}))| ELECTRONICA| DE VENTA| SIMPLIFICADA)*"
-    r"(?P<mark> ?(?:(?:N\.?[°O]\.?|NRO\.?|NUM\.?|NUMERO|#) ?:?|:))? ?"
-    rf"(?P<number>{LOCAL_NUMBER}"
-    r"|(?=[A-Z/.,-]{0,20}\d)[A-Z0-9][A-Z0-9/.,-]*+)"
-)
-LOOSE = re.compile(rf"(?<![\d-]){LOCAL_NUMBER}")
-DAY_OF = re.compile(rf" (?:DE )?(?:{'|'.join(MONTHS)})\b")
-OTHER_LABEL = re.compile(  # el número que viene después es de otro papel
-    r"(?:REMITO|PEDIDO|ORDEN|PRESUPUESTO|RECIBO|CREDITO|DEBITO)[ A-Z]{0,12}[:.°# ]*$"
-)
+
+def in_english(flat: str) -> bool:
+    """Si el papel está en inglés, aunque también esté en castellano."""
+    return ENGLISH.invoice.search(flat) is not None
+
+
+def words_of(flat: str) -> Words:
+    """Si el papel dice "factura", valen las palabras en castellano, que son las que rindieron el
+    examen. Las de inglés son solo para el que no lo dice nunca."""
+    return ENGLISH if in_english(flat) and not re.search(r"\bFACTURA\b", flat) else SPANISH
 
 
 def invoice_numbers(flat: str, short: bool = False) -> list[str]:
@@ -137,18 +186,18 @@ def invoice_numbers(flat: str, short: bool = False) -> list[str]:
 
     Con `short` valen también los de pocas cifras y sin "N°", como "Factura F-99".
     """
-    found = []
-    for match in LABELLED.finditer(flat):
+    found, words = [], words_of(flat)
+    for match in words.labelled.finditer(flat):
         raw = match["number"].rstrip(".,-/")
         digits = sum(letter.isdigit() for letter in raw)
         unlabelled = not match["mark"] and digits < 6 and not short
         if not digits or unlabelled or is_date_or_price(raw):
             continue
-        if raw.isdigit() and DAY_OF.match(flat, match.end()):  # "14 de diciembre"
+        if raw.isdigit() and words.month.match(flat, match.end()):  # "14 de diciembre"
             continue
         found.append((match.start(), raw))
     for match in LOOSE.finditer(flat):
-        if not OTHER_LABEL.search(flat[max(0, match.start() - 40) : match.start()]):
+        if not words.other_label.search(flat[max(0, match.start() - 40) : match.start()]):
             found.append((match.start(), match[0]))
     return [raw for _, raw in sorted(found)]
 
@@ -171,9 +220,10 @@ def number_keys(flat: str) -> list[str]:
 
 
 def check_one_invoice(text: str, flat: str) -> Check:
-    invoice, other = INVOICE.search(flat), OTHER_PAPER.search(flat)
+    words = words_of(flat)
+    invoice, other = words.invoice.search(flat), words.other.search(flat)
     pieces = (same_text(piece) for line in text.splitlines() for piece in COLUMN.split(line))
-    paper = next((match[0] for piece in pieces if (match := NEVER.search(piece))), None)
+    paper = next((match[0] for piece in pieces if (match := words.never.search(piece))), None)
     if not paper and other and (not invoice or other.start() < invoice.start()):
         paper = other[0]
     if paper or not invoice:
@@ -258,7 +308,22 @@ def check_adds_up(reading: Reading, config: CheckConfig) -> Check:
 # 5. Las fechas tienen sentido
 
 
-def check_dates(reading: Reading, today: date, config: CheckConfig) -> Check:
+SHORT_DATE = re.compile(r"(\d{1,2})[/.-](\d{1,2})[/.-]\d{4}")
+
+
+def two_ways(raw: str | None) -> bool:
+    """ "03/04/2026" es 3 de abril o 4 de marzo. En inglés se usan las dos formas."""
+    match = SHORT_DATE.fullmatch(same_text(raw or ""))
+    return (
+        bool(match) and int(match[1]) != int(match[2]) and max(int(match[1]), int(match[2])) <= 12
+    )
+
+
+def check_dates(reading: Reading, today: date, config: CheckConfig, flat: str) -> Check:
+    if in_english(flat):
+        unclear = [name for name in ("issued", "due") if two_ways(getattr(reading, name))]
+        if unclear:
+            return Check("dates", False, {"why": "two_ways", "dates": unclear})
     try:
         issued = date_of(reading.issued or "")
         due = date_of(reading.due) if filled(reading.due) else None
@@ -340,6 +405,12 @@ ODD_ACCOUNTS = (  # las mismas, escritas de formas menos comunes
     re.compile(r"\bALIAS(?: [A-Z]+){1,3} ?: ?([A-Z0-9][A-Z0-9.-]{5,19})"),
 )
 NAMES_ACCOUNT = re.compile(r"\b(?:CBU|CVU|IBAN|ALIAS)(?![A-Z])")
+# En inglés la cuenta no tiene una forma fija: es el número que sigue a la palabra. La del cliente, no.
+ACCOUNT_WORD = r"(?<!CUSTOMER )\b(?:ACCOUNT|ACCT|A/C)\b\.?"
+ENGLISH_ACCOUNT = re.compile(
+    rf"{ACCOUNT_WORD}(?: (?:NUMBER|NUM|NO)\b\.?)? ?#? ?:? ?(\d[\d-]{{4,33}})"
+)
+NAMES_ENGLISH_ACCOUNT = re.compile(rf"{ACCOUNT_WORD}|\b(?:ROUTING|SORT CODE|SWIFT|BIC)\b")
 
 
 def printed_accounts(flat: str) -> list[str]:
@@ -355,11 +426,17 @@ def check_account(reading: Reading, supplier: Supplier | None, flat: str) -> Che
     found = printed_accounts(flat) + ([reading.account] if filled(reading.account) else [])
     found += [match[1] for shape in ODD_ACCOUNTS for match in shape.finditer(flat)]
     known = compact(supplier.account or "")
+    named = NAMES_ACCOUNT.search(flat)
+    if in_english(flat):
+        named = named or NAMES_ENGLISH_ACCOUNT.search(flat)
+        # Un pedazo de la de siempre no es otra: a veces se escribe con espacios.
+        others = (match[1] for match in ENGLISH_ACCOUNT.finditer(flat))
+        found += [account for account in others if compact(account) not in known]
     strange = sorted({account for account in found if compact(account) != known})
     if strange:
         return Check("account", False, {"strange": strange, "on_file": supplier.account})
     # Si el papel habla de una cuenta, la de siempre tiene que estar.
-    lost = not found and NAMES_ACCOUNT.search(flat) is not None
+    lost = not found and named is not None
     return Check("account", not lost, {"why": "cannot_read_it"} if lost else {})
 
 
@@ -394,7 +471,7 @@ def run_checks(
         check_complete(values),
         check_in_the_text(values, flat),
         check_adds_up(reading, config),
-        check_dates(reading, today, config),
+        check_dates(reading, today, config, flat),
         check_supplier(reading, supplier, suppliers, flat),
         check_not_seen(reading, seen, sha),
         check_account(reading, supplier, flat),

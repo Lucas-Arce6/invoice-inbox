@@ -56,6 +56,28 @@ MONTHS = {
     for name in names.split()
 }
 
+ENGLISH_MONTHS = {  # enteros y como se abrevian: "DECEMBER" y "DEC"
+    form: number
+    for number, name in enumerate(
+        [
+            "JANUARY",
+            "FEBRUARY",
+            "MARCH",
+            "APRIL",
+            "MAY",
+            "JUNE",
+            "JULY",
+            "AUGUST",
+            "SEPTEMBER",
+            "OCTOBER",
+            "NOVEMBER",
+            "DECEMBER",
+        ],
+        start=1,
+    )
+    for form in (name, name[:3])
+}
+
 SYMBOL = r"(?:US\$|U\$S|U\$D|USD|EUROS?|EUR|ARS|\$|€)"
 AMOUNT = re.compile(rf"(-?)\s*{SYMBOL}?\s*(-?)\s*([\d.,]+)\s*{SYMBOL}?")
 DECIMAL = re.compile(r"(\d+)[.,](\d{1,2})")  # un solo separador y 1 o 2 cifras: son centavos
@@ -65,6 +87,8 @@ BOTH = re.compile(r"([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?!\2)[.,](\d{1,2})
 NUMERIC_DATE = re.compile(r"(\d{1,2})([/.-])(\d{1,2})\2(\d{4})")
 ISO_DATE = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
 WRITTEN_DATE = re.compile(r"(\d{1,2})(?: DE |-| )([A-Z]+)(?: DE | DEL |-| )(\d{4})")
+
+MONTH_FIRST = re.compile(r"([A-Z]+)\.? (\d{1,2}),? (\d{4})")  # "December 14, 2026"
 
 
 def same_text(raw: str) -> str:
@@ -99,13 +123,15 @@ def amount(raw: str) -> Decimal:
 
 def date_of(raw: str) -> date:
     """Una fecha. El día va siempre primero, salvo que empiece por el año."""
-    text = same_text(raw)
+    text, months = same_text(raw), MONTHS | ENGLISH_MONTHS
     if match := ISO_DATE.fullmatch(text):
         year, month, day = (int(part) for part in match.groups())
     elif match := NUMERIC_DATE.fullmatch(text):
         day, month, year = int(match[1]), int(match[3]), int(match[4])
-    elif (match := WRITTEN_DATE.fullmatch(text)) and match[2] in MONTHS:
-        day, month, year = int(match[1]), MONTHS[match[2]], int(match[3])
+    elif (match := WRITTEN_DATE.fullmatch(text)) and match[2] in months:
+        day, month, year = int(match[1]), months[match[2]], int(match[3])
+    elif (match := MONTH_FIRST.fullmatch(text)) and match[1] in ENGLISH_MONTHS:
+        day, month, year = int(match[2]), months[match[1]], int(match[3])
     else:
         raise ValueProblem(f"no es una fecha: {raw!r}")
     try:

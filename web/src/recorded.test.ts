@@ -10,7 +10,7 @@ import type { NewSupplier } from "./types";
 import { WORDS } from "./words";
 
 // En el orden de `MAILS`, en record_demo.py
-const FIRST = 1, REPEATED = 14, UNKNOWN = 15, ORDERS = 16, SUM = 17, ACCOUNT = 18;
+const FIRST = 1, REPEATED = 14, UNKNOWN = 15, ORDERS = 16, SUM = 18, ACCOUNT = 19;
 type Answer = { trial: { checks: { ok: boolean; why: unknown; why_es: unknown }[] } };
 const failed = (checks: { ok: boolean }[]) => checks.filter((check) => !check.ok).length;
 const no = (reason: string) => expect.objectContaining({ reason });
