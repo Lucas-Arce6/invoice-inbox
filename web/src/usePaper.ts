@@ -84,7 +84,7 @@ export function usePaper(
   useEffect(() => {
     if (!paper || !places) return;
     let here = true;
-    const looking = doubts(JSON.parse(said) as Reading, places, (sheet) => paper.draw(sheet));
+    const looking = doubts(paper.sheets, JSON.parse(said) as Reading, places, (sheet) => paper.draw(sheet));
     soon(looking).then(
       (found) => here && setLook({ places, found }),
       () => here && setFailed(true),

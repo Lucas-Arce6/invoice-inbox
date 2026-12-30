@@ -3,9 +3,10 @@
 // La hoja nunca se achica para entrar: si es más alta que su lugar, se corre sola hasta el dato elegido.
 
 import { useEffect, useRef, useState } from "react";
-import type { Box, Placed, Sheet as Page } from "./find";
+import type { Box, Doubt, Placed, Sheet as Page, Trick } from "./find";
 import { useWords } from "./lang";
 import { type Field, FIELDS, inputOf } from "./types";
+import { unbroken } from "./words";
 
 type Kind = "signed" | "rejected";
 
@@ -19,6 +20,7 @@ export interface SheetProps {
   spots: (field: Field) => Placed[];
   selected: Field;
   doubted: Field[];
+  doubts: Doubt[];
   pick: (field: Field, at: number) => void;
   stamp?: { kind: Kind; who: string };
 }
@@ -26,6 +28,8 @@ export interface SheetProps {
 const NARROW = "(max-width: 899px)";
 const CLOSE = 340; // en un celular entra este ancho de la hoja, en puntos del PDF: así la letra se lee
 const EDGE = 28; // lo que tiene que quedar libre alrededor del dato para darlo por visto, en píxeles
+const ASIDE = 14; // lo que se aparta del texto escondido el cartel que dice qué dice: ahí va el círculo
+const REACH = 230; // lo más alto que puede ser ese cartel, en puntos de la hoja
 const STAMP = [0.64, 0.62] as const; // dónde cae el sello, a lo ancho y a lo alto de la hoja
 
 export const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -42,7 +46,7 @@ function useNarrow() {
 }
 
 export function Sheet(props: SheetProps) {
-  const { sheets, urls, failed, link, number, turn, spots, selected, doubted, pick, stamp } = props;
+  const { sheets, urls, failed, link, number, turn, spots, selected, doubted, doubts, pick, stamp } = props;
   const words = useWords();
   const narrow = useNarrow();
   const [whole, setWhole] = useState(false);
@@ -67,12 +71,16 @@ export function Sheet(props: SheetProps) {
   if (!page || Object.keys(urls).length === 0) return <div className="sheet none">{words.openingPdf}</div>;
 
   const close = narrow && !whole && target !== undefined && !stamp;
+  // De dónde salió el dato elegido, si salió de un texto escondido.
+  const trick = doubts.find((one): one is Trick => one.why === "blank" && one.field === selected);
+  const { hidden, printed } = (url && doubted.includes(selected) && trick) || {};
   let rings = 0; // los círculos se dibujan de a uno
   return (
     <div className={close ? "sheet close" : "sheet"}>
       <Paper key={number} page={page} close={close} target={stamp && url ? stampOn(page) : target}>
         {url && <img src={url} decoding="sync" alt={words.page(number + 1)} />}
         <svg viewBox={`0 0 ${page.width} ${page.height}`} aria-hidden="true">
+          {printed?.sheet === number && <rect className="printed" {...around(printed, 3)} />}
           {FIELDS.flatMap((field) =>
             here(field).map((box, order) => (
               <g key={`${field} ${order}`} className="spot" onClick={() => pick(field, box.at)}>
@@ -95,6 +103,7 @@ export function Sheet(props: SheetProps) {
           )}
           {stamp && url && <Stamp {...stamp} page={page} />}
         </svg>
+        {hidden?.sheet === number && <Hidden box={hidden} printed={printed} page={page} close={close} />}
       </Paper>
       <div className="tools">
         {sheets.length > 1 && (
@@ -173,6 +182,28 @@ function Paper(props: {
         {props.children}
       </div>
     </div>
+  );
+}
+
+/** Lo que dice el texto escondido, en letra que se lee. Va pegado al círculo, del lado donde hay más hoja: así
+ *  no tapa la línea que sale para la ficha. De cerca (en un celular) no hay línea, y va centrado. */
+function Hidden(props: { box: Box; printed: Box | undefined; page: Page; close: boolean }) {
+  const { box, printed, page, close } = props;
+  const words = useWords();
+  const down = (y: number) => `${(100 * y) / page.height}%`;
+  const above = box.y > page.height / 2;
+  // Si justo ahí está lo que dice la factura, va después: eso no se puede tapar.
+  const far = printed?.sheet === box.sheet ? (above ? box.y - printed.y : printed.y - box.y) : 0;
+  const next = printed && far > 0 && far < REACH ? printed : box;
+  const place = above
+    ? { bottom: down(page.height - next.y + ASIDE) }
+    : { top: down(next.y + next.h + ASIDE) };
+  const side = 100 - (100 * (box.x + (close ? box.w / 2 : box.w))) / page.width;
+  const right = `clamp(8px, ${side}% - ${close ? "var(--wide) / 2" : "0px"}, 100% - var(--wide) - 8px)`;
+  return (
+    <p className="hidden" style={{ ...place, right }}>
+      {words.hiddenText} <q>{unbroken(box.text)}</q>
+    </p>
   );
 }
 

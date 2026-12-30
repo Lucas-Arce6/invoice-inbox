@@ -130,7 +130,7 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
   const unread = invoice.problem !== null && !invoice.reading;
   const untouched = Object.keys(values).length === 0;
   const empty = unread && untouched;
-  const issues = empty ? [] : issuesOf(trial, waiting ? paper.doubts : [], words);
+  const issues = empty ? [] : issuesOf(trial, waiting ? paper.doubts : [], words, values);
   const selected = picked ?? issues[0]?.fields.at(-1) ?? "total";
   const onPaper = (field: Field) => spots(paper.places, field, draft.form);
   const seen = useRef(0); // si el dato no está en el papel (se está escribiendo), no se cambia de hoja

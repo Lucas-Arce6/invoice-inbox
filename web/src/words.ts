@@ -11,6 +11,9 @@ export const WORDS: Record<Lang, Words> = { en: EN, es: ES };
 /** Un motivo, como frase entera. */
 export const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 
+/** Para mostrar: que una fecha o un número con guiones no quede partido en dos renglones. */
+export const unbroken = (text: string) => text.replace(/(?<=\d-)(?=\d)/g, "\u2060");
+
 /** Que la API no contestó, o se rompió. Es distinto de que contestó que no. */
 export const isOffline = (error: unknown) => !(error instanceof Refused) || error.status >= 500;
 

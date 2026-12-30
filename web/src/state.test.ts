@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { asThePaperSays } from "./InvoicePage";
-import type { Box } from "./find";
+import type { Box, Doubt } from "./find";
 import { INVOICE, checks } from "./sample";
 import { changes, formOf, idIn, issues, missing, nextOf, taken } from "./state";
 import { WORDS } from "./words";
@@ -23,7 +23,12 @@ test("se manda solo lo que se cambió, y no los espacios de más", () => {
 
 test("cada cosa para mirar se marca por separado, y falta decir quién firma", () => {
   const trial = { checks: checks(sum, { rule: "dates" }), blocked: null };
-  const open = issues(trial, [{ why: "blank", field: "due" }], EN);
+  const hidden = { sheet: 0, x: 0, y: 0, w: 9, h: 9, text: "", exact: true, size: 9, turn: 0, crowded: false } as const;
+  const doubts: Doubt[] = [{ why: "blank", field: "due", value: "1/1/2027", hidden, also: false }];
+  const open = issues(trial, doubts, EN);
+  // Lo que escribió la persona no lo leyó la IA.
+  expect(open[0]!.text).toContain("The AI read");
+  expect(issues(trial, doubts, EN, { due: "1/1/2027" })[0]!.text).not.toContain("AI");
   expect(open.map((issue) => issue.key)).toEqual(["unseen due", "adds_up", "dates"]);
   const some = { "unseen due": "blank", adds_up: "adds_up failed" };
   expect(missing(open, null, some, "Ana", EN)).toBe(EN.tick);

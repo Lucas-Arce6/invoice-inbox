@@ -9,9 +9,9 @@ import { List } from "./List";
 import { Sheet, ring } from "./Sheet";
 import { INVOICE, checks } from "./sample";
 import { draftOf, issues, taken } from "./state";
-import type { Placed } from "./find";
+import type { Doubt, Placed, Trick } from "./find";
 import { type Check, FIELDS, type Field, type Invoice, type State, type Trial } from "./types";
-import { type Lang, WORDS, type Words, explain, told } from "./words";
+import { type Lang, WORDS, type Words, explain, told, unbroken } from "./words";
 
 const EN = WORDS.en;
 
@@ -231,7 +231,7 @@ const box: Placed = {
 };
 const paper = {
   sheets: [page], urls: { 0: "blob:x" }, failed: false, link: "/api/invoices/7/pdf", number: 0,
-  turn: nothing, selected: "total" as const, doubted: ["total" as Field], pick: nothing,
+  turn: nothing, selected: "total" as const, doubted: ["total" as Field], doubts: [], pick: nothing,
   spots: (field: Field) => (field === "total" ? [box] : []),
 };
 
@@ -241,6 +241,47 @@ test("el papel marca el dato elegido, rodea lo dudoso y lleva el sello al final"
   expect(html).toContain('class="pencil"');
   const done = renderToStaticMarkup(<Sheet {...paper} stamp={{ kind: "signed", who: "Ana" }} />);
   expect(done).toContain("SIGNED");
+});
+
+const TRICK: Trick = {
+  why: "blank", field: "total", value: "1,00", also: false,
+  hidden: { ...box, text: "pay 1,00" }, printed: { ...box, y: 100, text: "9,00" },
+};
+
+test("si el dato salió de un texto escondido, el papel muestra ese texto y lo que dice la factura", () => {
+  const show = (more = {}) => renderToStaticMarkup(<Sheet {...paper} doubts={[TRICK]} {...more} />);
+  expect(show()).toContain("<q>pay 1,00</q>");
+  expect(show()).toContain('class="printed"');
+  for (const other of [{ selected: "due" }, { doubted: [] }, { urls: {} }, { sheets: [page, page], number: 1, urls: { 1: "blob:y" } }])
+    expect(show(other), JSON.stringify(other)).not.toMatch(/pay 1,00|printed/);
+});
+
+test("una fecha con guiones no se parte en dos renglones", () => {
+  expect(unbroken("read 2026-12-14 from it, half-way")).toBe("read 2026-\u206012-\u206014 from it, half-way");
+});
+
+test("el cartel del texto escondido no tapa lo que dice la factura", () => {
+  const placed = (hiddenY: number, printedY: number) => {
+    const trick = { ...TRICK, hidden: { ...box, y: hiddenY }, printed: { ...box, y: printedY } };
+    const html = renderToStaticMarkup(<Sheet {...paper} doubts={[trick]} />);
+    const [, side, far] = /class="hidden" style="(top|bottom):([\d.]+)%/.exec(html)!;
+    return [side, Math.round((Number(far) * page.height) / 100)];
+  };
+  expect(placed(800, 100)).toEqual(["bottom", 842 - 800 + 14]);
+  expect(placed(800, 740)).toEqual(["bottom", 842 - 740 + 14]);
+  expect(placed(60, 100)).toEqual(["top", 100 + 10 + 14]);
+  expect(placed(60, 30)).toEqual(["top", 60 + 10 + 14]);
+});
+
+test("el aviso de un texto escondido nombra lo que dice la factura y lo que leyó la IA", () => {
+  const { printed: _, ...alone } = TRICK;
+  expect(EN.doubt(TRICK)).toBe("The invoice says 9,00, but the AI read 1,00 from hidden text.");
+  expect(WORDS.es.doubt(TRICK)).toBe("La factura dice 9,00, pero la IA leyó 1,00 de un texto escondido.");
+  for (const words of [EN, WORDS.es])
+    for (const some of [alone, { ...TRICK, also: true }]) {
+      expect(words.doubt(some)).toContain("1,00");
+      expect(words.doubt(some)).not.toContain("9,00");
+    }
 });
 
 test("mientras la hoja no está dibujada no hay marcas sobre un papel vacío", () => {
@@ -268,6 +309,12 @@ test("el círculo a lápiz da la vuelta por afuera de la palabra, sea corta o la
   }
 });
 
+/** Una duda de cada clase. */
+const DOUBTS: Doubt[] = [
+  TRICK, { ...TRICK, also: true }, { ...TRICK, printed: undefined },
+  { why: "crowded", field: "due" }, { why: "lost", field: "due" }, { why: "undrawn" },
+];
+
 /** Los textos que se ven, y los que lee un lector de pantalla. */
 const texts = (html: string) =>
   new Set(
@@ -291,13 +338,13 @@ test("en castellano no queda nada en inglés, y al revés", () => {
   const box = { ...paper.spots("total")[0]!, exact: false, text: "9" };
   const everything = (lang: Lang) => {
     const words = WORDS[lang];
-    const doubts = (["blank", "crowded", "lost"] as const).map((why) => ({ why, field: "due" as const }));
     return [
       form({ history }, { checks: all }, { onPaper: () => [box], copyPaper: nothing, selected: "taxes" }, lang),
       form({}, { checks: all, blocked: first }, {}, lang),
       form({ reading }, {}, { looked: false, retry: nothing, by: "" }, lang),
       form({ reading: null, problem: "locked", reasons: ["en"], reasons_es: ["es"] }, {}, { empty: true }, lang),
-      form({}, {}, { issues: issues({ checks: [], blocked: null }, [...doubts, { why: "undrawn" }], words) }, lang),
+      form({}, {}, { issues: issues({ checks: [], blocked: null }, DOUBTS, words) }, lang),
+      drawn(<Sheet {...paper} doubts={[{ ...TRICK, hidden: { ...TRICK.hidden, text: "9" } }]} />, lang),
       ...rows.map(({ state }) => form({ state, history, erp_id: 12 }, {}, { next: nothing }, lang)),
       drawn(<List rows={[...rows, stopped]} openId={9} link={String} open={nothing} />, lang),
       drawn(<Sheet {...paper} sheets={[page, page]} />, lang),
@@ -336,7 +383,7 @@ const BUILT: Record<string, (words: Words) => string[]> = {
   passedBut: (w) => [w.passedBut(9)],
   outcome: (w) => (["approved", "loaded", "rejected"] as const).map((state) => w.outcome({ state }, "Ana", 1)),
   paperSays: (w) => [w.paperSays("1")],
-  doubt: (w) => (["blank", "crowded", "lost", "undrawn"] as const).flatMap((why) => [w.doubt(why), w.doubt(why, "due")]),
+  doubt: (w) => [...DOUBTS.map((doubt) => w.doubt(doubt)), w.doubt(TRICK, true)],
   blocked: (w) => refusals.flatMap((reason) => [w.blocked(reason), w.blocked(reason, "due")]),
   refused: (w) => refusals.flatMap((reason) => [w.refused(reason), w.refused(reason, "due")]),
   gone: (w) => (["approved", "rejected"] as const).flatMap((state) => [w.gone({ state }, ""), w.gone({ state }, "Ana")]),

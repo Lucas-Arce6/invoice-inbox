@@ -65,8 +65,9 @@ export function changes(reading: Reading | null, form: Form): Values {
 const UNSEEN = "unseen ";
 const LOCKS: Record<string, string> = { repeated: "not_seen", unknown_supplier: "supplier" };
 
-/** Los controles que no pasaron y, además, lo que la página no pudo ver en el papel. */
-export function issues(trial: Trial, doubts: Doubt[], words: Words): Issue[] {
+/** Los controles que no pasaron y, además, lo que la página no pudo ver en el papel. `typed` es lo que cambió la
+ *  persona: eso no lo leyó la IA. */
+export function issues(trial: Trial, doubts: Doubt[], words: Words, typed: Values = {}): Issue[] {
   const locked = trial.blocked && LOCKS[trial.blocked.reason];
   const failed = trial.checks
     .filter((check) => !check.ok)
@@ -82,11 +83,11 @@ export function issues(trial: Trial, doubts: Doubt[], words: Words): Issue[] {
   const absent = failed.find((issue) => issue.key === "in_the_text")?.fields ?? [];
   const unseen = doubts
     .filter(({ why, field }) => why !== "lost" || !absent.includes(field))
-    .map(({ why, field }) => ({
-      key: `${UNSEEN}${field ?? "paper"}`,
-      text: words.doubt(why, field),
-      why,
-      fields: field ? [field] : [],
+    .map((doubt) => ({
+      key: `${UNSEEN}${doubt.field ?? "paper"}`,
+      text: words.doubt(doubt, doubt.field && doubt.field in typed),
+      why: doubt.why,
+      fields: doubt.field ? [doubt.field] : [],
       locked: false,
       facts: {},
     }));

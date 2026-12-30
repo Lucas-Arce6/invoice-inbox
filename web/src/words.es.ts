@@ -97,16 +97,20 @@ export const ES: Words = {
   anotherTax: "Agregar otro impuesto",
   none: "No tiene",
   nextInvoice: "Siguiente factura",
-  doubt: (why, field) => {
-    const it = field ? THE[field] : "el dato";
-    return {
-      blank: `En el papel no se ve nada donde debería estar ${it}. Puede venir de un texto escondido.`,
-      crowded: `Hay otra cosa escrita en el mismo lugar que ${it}. Compará con lo que ves en el papel.`,
-      lost: `No se encontró ${it} en el papel. Fijate bien antes de firmar.`,
-      undrawn:
-        "El papel no se puede mostrar acá, así que nadie buscó textos escondidos. Abrí el PDF y compará cada dato.",
-    }[why];
+  doubt: (doubt, typed = false) => {
+    if (doubt.why === "undrawn")
+      return "El papel no se puede mostrar acá, así que nadie buscó textos escondidos. Abrí el PDF y compará cada dato.";
+    const it = THE[doubt.field];
+    if (doubt.why === "crowded")
+      return `Hay otra cosa escrita en el mismo lugar que ${it}. Compará con lo que ves en el papel.`;
+    if (doubt.why === "lost") return `No se encontró ${it} en el papel. Fijate bien antes de firmar.`;
+    const { value, printed, also } = doubt;
+    if (also) return `${value} también está en un texto escondido. Compará ${it} con lo que ves en el papel.`;
+    if (typed) return `${value} está solo en un texto escondido: en la factura no se ve.`;
+    if (!printed) return `La IA leyó ${value} de un texto escondido: en la factura no se ve.`;
+    return `La factura dice ${printed.text}, pero la IA leyó ${value} de un texto escondido.`;
   },
+  hiddenText: "Escondido en el papel:",
 
   signedBy: "Firma",
   rejectedBy: "Rechaza",
