@@ -98,16 +98,20 @@ export const EN = {
   anotherTax: "Add another tax",
   none: "None",
   nextInvoice: "Next invoice",
-  doubt: (why: Doubt["why"], field?: Field) => {
-    const it = field ? the(field) : "value";
-    return {
-      blank: `Nothing can be seen on the paper where this ${it} is written. It may come from hidden text.`,
-      crowded: `Something else is written on the same spot as this ${it}. Compare it with what you see on the paper.`,
-      lost: `This ${it} was not found on the paper. Look for it before you sign.`,
-      undrawn:
-        "The paper cannot be shown here, so nobody has looked for hidden text. Open the PDF and compare each value.",
-    }[why];
+  doubt: (doubt: Doubt, typed = false) => {
+    if (doubt.why === "undrawn")
+      return "The paper cannot be shown here, so nobody has looked for hidden text. Open the PDF and compare each value.";
+    const it = the(doubt.field);
+    if (doubt.why === "crowded")
+      return `Something else is written on the same spot as this ${it}. Compare it with what you see on the paper.`;
+    if (doubt.why === "lost") return `This ${it} was not found on the paper. Look for it before you sign.`;
+    const { value, printed, also } = doubt;
+    if (also) return `${value} is also in hidden text. Compare the ${it} with what you see on the paper.`;
+    if (typed) return `${value} is only in hidden text: it cannot be seen on the invoice.`;
+    if (!printed) return `The AI read ${value} from hidden text: it cannot be seen on the invoice.`;
+    return `The invoice says ${printed.text}, but the AI read ${value} from hidden text.`;
   },
+  hiddenText: "Hidden on the paper:",
 
   // La firma
   signedBy: "Signed by",

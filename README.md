@@ -11,11 +11,11 @@ By **Lucas Arce** · [LinkedIn](https://www.linkedin.com/in/arce-lucas) ·
 - **It failed the exam anyway.** The rule was written before: not one trap may get through. One of 30 did, a hidden text
   that dictates a due date. So the AI fills in the form, and a person always signs.
 - **Then the page learned to look for hidden text.** It draws the PDF and checks that something can be seen where each
-  value is supposed to be written.
+  value is supposed to be written. If not, it shows what the hidden text says.
 - **Nothing is lost or loaded twice when a program dies.** [Tested](#what-happens-when-something-breaks) by turning them
   off on purpose while emails came in.
 
-![The circuit with one invoice: n8n takes it from the mailbox, the page warns that nothing can be seen where the due date is supposed to be written, a person types the date that the paper says and signs, n8n loads it, and it appears in Dolibarr as a draft](docs/media/circuit.gif)
+![The circuit with one invoice: n8n takes it from the mailbox, the page warns that the invoice says one due date and the AI read another one from hidden text, a person types the date that the paper says and signs, n8n loads it, and it appears in Dolibarr as a draft](docs/media/circuit.gif)
 
 *The circuit running, with a hidden text that fooled the AI. What the model answered was recorded once, so that anybody can
 start this without a GPU. The rest is live, without the waits.*
@@ -83,7 +83,8 @@ The paper is in the middle, because it is what counts. On its right, what the AI
 - **It looks for hidden text.** The one trap that fooled the AI in [its exam](#the-exam) was text that nobody can see.
   The page draws the PDF and looks at the pixels where each value is supposed to be: there have to be about as many
   strokes as letters, and no other text on the same spot. [Fourteen tricks](web/src/find.test.ts) are in the tests, from
-  white letters to a date written over another one.
+  white letters to a date written over another one. The page then shows what the hidden text says and, when there is no
+  doubt about it, what the invoice says instead.
 - **Two people at once.** If somebody else signs or rejects first, the page shows who, and what you had typed.
 - **The page decides nothing.** It asks the API, which checks everything again when somebody signs.
 - **In English and in Spanish**, with a button to change. The API writes each reason in both languages, and changing the

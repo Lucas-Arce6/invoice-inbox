@@ -5,7 +5,7 @@ import type { Box } from "./find";
 import { useWords } from "./lang";
 import { type Draft, type Form, type Issue, isDone, missing, ticked } from "./state";
 import { type Field, FIELDS, inputOf, type Invoice, type Trial } from "./types";
-import { type Words, moment, sentence, told } from "./words";
+import { type Words, moment, sentence, told, unbroken } from "./words";
 
 export interface FormProps {
   invoice: Invoice;
@@ -92,7 +92,7 @@ function Point({ issue, ...props }: { issue: Issue } & FormProps) {
   const text = useId();
   return (
     <div className="why">
-      <p id={text}>{issue.text}</p>
+      <p id={text}>{unbroken(issue.text)}</p>
       {issue.key === "in_the_text" && copyPaper && (
         <button type="button" className="plain" onClick={copyPaper}>
           {words.copyPaper}
