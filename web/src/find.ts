@@ -307,6 +307,9 @@ function first<T>(most: number, all: Iterable<T>): T[] {
 }
 
 /** Todos los datos de una lectura. Los impuestos son varios: cada uno tiene su lugar. */
+/** Un lugar del papel, y en qué casilla va: hay una por impuesto. */
+export type Placed = Box & { at: number };
+
 export type Places = Record<Exclude<Field, "taxes">, Box[]> & { taxes: Box[][] };
 
 export function locate(sheets: Sheet[], reading: Reading): Places {

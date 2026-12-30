@@ -1,127 +1,218 @@
-/* Una carpeta celeste sobre el escritorio y el papel adentro. El rojo quiere decir una sola cosa: esto
-   hay que mirarlo. */
+/* La carpeta sobre el escritorio bordó. El escritorio es del color del proyecto en el portfolio: oscuro y
+   apagado, para que se pueda mirar un rato largo y lo vivo quede para el lápiz con el que se corrige. En el
+   centro hay un solo objeto: la carpeta rosa, con la factura abrochada encima y la ficha al lado; la que
+   está abierta en la pila es su solapa.
+
+   - Adentro de la carpeta, el rojo quiere decir una sola cosa: esto hay que mirarlo.
+   - El azul es del sello, y del botón que lo apoya.
+   - Lo único que se mueve es el lápiz: rodea lo dudoso y va del papel a la ficha. */
 
 /* La letra viaja con la página, recortada al alfabeto latino: nadie le pide nada a otro sitio. Es libre
    (licencia OFL, al lado). */
-@font-face { font-family: Archivo; src: url("./fonts/Archivo.woff2") format("woff2"); font-weight: 400 800; font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: Archivo; src: url("./fonts/Archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 
 :root {
-  --ink: #10202e;
-  --folder: #93c6e6;
-  --tab: #dcebf5;
-  --card: #c4e0f1;
-  --edge: #0a4f86;
-  --bad: #c8200f;
-  --line: #5d6b78;
-  --side: max(16px, 2.4vw);
+  --room: #6b2236; /* el color del proyecto en el portfolio */
+  --copy: #f3dbd8; /* el rosa de las copias en papel carbónico */
+  --paper: #fff;
+  --ink: #1d1210;
+  --pencil: #c0282c;
+  --bad: #9b1c25; /* el mismo rojo, para leer sobre el rosa */
+  --line: #8a5a5c;
+  --stamp: #1d3fae;
+
+  --bar: var(--frame-bar, 0px); /* la barra del portfolio, si está */
+  --side: max(clamp(16px, 2.8vw, 44px), (100vw - 1400px) / 2);
+  --gap: 18px;
+  --sans: Archivo, "Helvetica Neue", Arial, sans-serif;
+
+  background: var(--room);
+  color: var(--ink);
   color-scheme: light;
+  scrollbar-color: color-mix(in srgb, #fff 55%, var(--room)) var(--room);
 }
+/* La barra del portfolio ya trajo Archivo: la de acá no se vuelve a bajar. */
+[data-framed] { --sans: "Archivo Frame", Archivo, "Helvetica Neue", Arial, sans-serif; }
 
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--folder); color: var(--ink); font: 16px/1.45 Archivo, "Segoe UI", Arial, sans-serif; overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 16px/1.4 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 h1, h2, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
+p { text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 4px; }
 button, input, select { border-radius: 0; color: inherit; font: inherit; }
 button { cursor: pointer; }
-button:disabled { opacity: 0.45; cursor: not-allowed; }
-a { color: inherit; text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid #0a4fd0; outline-offset: 2px; }
-.demo :focus-visible { outline-color: #ffe14d; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2.5px solid currentColor; outline-offset: 2px; }
 h2:focus { outline: none; }
 
-/* La demo dice que es una demo */
-.demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 10px var(--side); background: var(--ink); color: #fff; }
-.demo p { flex: 1 1 320px; max-width: 90ch; }
-.demo a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
-.demo button { min-height: 44px; padding: 0 16px; border: 2px solid #fff; background: none; font-weight: 600; }
+#root { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar)); }
 
-.top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 16px; padding: 18px var(--side) 0; background: #fff; }
-h1 { flex: 1 1 auto; padding-bottom: 12px; font-size: clamp(22px, 6.6vw, 30px); line-height: 1.1; font-weight: 750; font-stretch: 88%; }
-.lang { min-height: 44px; margin-bottom: 2px; padding: 0 4px; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-/* Con la barra del portfolio arriba (frame.js), lo que ella ya tiene no se repite */
-[data-framed] :is(.lang, .demo a) { display: none; }
-.tabs { display: flex; gap: 6px; }
-.tabs button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 9px 9px 0 0; background: var(--tab); font-weight: 600; }
-.tabs [aria-pressed="true"] { background: var(--folder); }
+/* --- Arriba ----------------------------------------------------------------------------------- */
+.top { display: grid; align-items: center; gap: 6px 0; padding: 14px var(--side) 12px; color: #fff; }
+h1 { font-size: clamp(24px, 7.4vw, 34px); font-weight: 620; font-stretch: 112%; line-height: 1.08; letter-spacing: -0.022em; }
+.demo h1 span { display: block; }
+.top:not(.demo) { grid-template-columns: minmax(0, 1fr) auto; }
+.corner { grid-area: 1 / 2; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.corner a { display: inline-flex; align-items: center; min-height: 44px; }
+.lang, .lead button { padding: 12px 0; border: 0; background: none; text-decoration: underline 1px; text-underline-offset: 4px; }
+.lead button { margin-block: -12px; }
+.demo .corner { grid-area: 1 / 1 / 2 / -1; }
+/* Con la barra del portfolio arriba (frame.js), lo que ella ya tiene no se repite. */
+[data-framed] .corner { display: none; }
+.lead { max-width: 52ch; }
+.tip { font-size: 18px; font-weight: 600; line-height: 1.35; }
 
-.body { display: grid; gap: 14px; padding: 14px 16px 40px; }
-.list { display: flex; gap: 8px; padding-bottom: 4px; overflow-x: auto; scroll-snap-type: x proximity; }
-.list li { flex: 0 0 238px; scroll-snap-align: start; }
-.list a { display: block; height: 100%; padding: 10px 12px; background: var(--card); line-height: 1.3; text-decoration: none; }
-.list a[aria-current] { background: #fff; }
-.list b { display: block; font-weight: 650; font-stretch: 90%; overflow-wrap: anywhere; }
-.list .number { display: block; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.list .bad { color: #a31508; font-weight: 600; }
-.why-line { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* --- La pila ---------------------------------------------------------------------------------- */
+/* `--tall`: lo que queda de pantalla debajo del título. Así, de entrada, el papel se ve entero. */
+.desk { --tall: calc(100svh - var(--bar) - 92px); flex: 1; display: grid; align-content: start; }
+.demo + .desk { --tall: calc(100svh - var(--bar) - 144px); }
+.side { color: #fff; }
+.side > p { max-width: 60ch; padding: 6px var(--side) 14px; }
+.tabs { display: flex; gap: 22px; padding: 0 var(--side); }
+.tabs button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 500; }
+.tabs [aria-pressed="true"] { font-weight: 680; text-decoration: underline 2px; text-underline-offset: 7px; }
+.list { display: flex; padding: 0 var(--side); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); scrollbar-width: thin; }
+.list li { flex: 0 0 214px; scroll-snap-align: start; }
+.list a { display: block; height: 100%; padding: 10px 14px 12px; line-height: 1.28; text-decoration: none; }
+.list :focus-visible { outline-offset: -4px; }
+.list a:hover b { text-decoration: underline 1px; text-underline-offset: 3px; }
+.list b { display: block; font-weight: 660; overflow-wrap: anywhere; }
+.list .number { display: block; overflow-wrap: anywhere; }
+.list a[aria-current] { background: var(--copy); color: var(--ink); }
+.list a[aria-current] .bad { color: var(--bad); }
+/* Las que tienen algo para mirar llevan el círculo del lápiz. */
+.list .bad { display: block; position: relative; padding-left: 23px; }
+.list .bad svg { position: absolute; left: 0; top: 0.24em; width: 17px; height: 12px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.why-line { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: pretty; }
+/* En fila, un renglón para cada cosa: la carpeta queda más arriba. */
+@media (max-width: 1239px) {
+  .list b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .why-line { -webkit-line-clamp: 1; overflow-wrap: anywhere; }
+  .others { display: none; }
+}
 
-/* El papel */
-.sheet { position: sticky; top: 0; z-index: 2; padding-bottom: 6px; background: var(--folder); }
-.sheet.none { display: grid; gap: 12px; align-content: center; justify-items: center; min-height: 180px; padding: 24px; background: #fff; text-align: center; }
-.paper { position: relative; overflow: hidden; background: #fff; }
-.paper img { position: absolute; display: block; }
-.paper svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* --- La carpeta ------------------------------------------------------------------------------- */
+.folder { position: relative; display: grid; align-content: start; background: var(--copy); }
+.sheet { display: flex; flex-direction: column; }
+.sheet.none { gap: 14px; align-items: center; justify-content: center; min-height: 220px; padding: 24px; background: var(--paper); text-align: center; }
+.paper { position: relative; overflow: hidden; background: var(--paper); }
+.page { position: relative; width: 100%; }
+.page :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .spot { cursor: pointer; }
 .hit { fill: transparent; }
-.spot:hover .hit { fill: #93c6e640; }
-.hit.on { fill: #93c6e659; stroke: var(--edge); stroke-width: 1.6; }
-.pencil { fill: none; stroke: #d3170b; stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
-.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-top: 6px; }
-.tools button { min-height: 40px; padding: 0 12px; border: 0; background: var(--ink); color: #fff; font-weight: 600; }
-.tools a { padding: 9px 0; }
-.pages { display: flex; align-items: center; gap: 10px; }
-.stamp { fill: none; stroke: #1d49b8; stroke-width: 4; }
-.stamp text { fill: #1d49b8; stroke: none; font-weight: 700; text-anchor: middle; }
-.stamp.rejected { stroke: #d3170b; }
-.stamp.rejected text { fill: #d3170b; }
+/* Como un resaltador: pinta el fondo claro y deja leer la letra, también donde el papel es oscuro. */
+.hit { mix-blend-mode: multiply; }
+.spot:hover .hit, .hit.on { fill: #f4c8c5; }
+.pencil, .tie path { fill: none; stroke: var(--pencil); stroke-linecap: round; stroke-dasharray: 1; animation: draw 0.4s ease-out backwards; }
+.pencil { stroke-width: 2.4; pointer-events: none; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+.tie { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; pointer-events: none; }
+.tie path { stroke: var(--ink); stroke-width: 1.3; }
+.tie.bad path { stroke: var(--pencil); stroke-width: 2.4; animation-delay: 0.3s; }
+.stamp { fill: none; stroke: var(--stamp); stroke-width: 4; }
+.stamp text { fill: var(--stamp); stroke: none; font-weight: 750; font-stretch: 88%; text-anchor: middle; }
+.stamp.rejected { stroke: var(--pencil); }
+.stamp.rejected text { fill: var(--pencil); }
 .ink { transform-box: fill-box; transform-origin: center; animation: drop 0.22s ease-in; }
 @keyframes drop { from { opacity: 0; transform: scale(1.5); } }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 18px; padding: 0 var(--side); }
+.tools :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; }
+.tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tools button, .more { padding: 0; border: 0; background: none; text-decoration: underline 1px; text-underline-offset: 4px; }
+.tools button:disabled { opacity: 0.4; }
+.pages { display: flex; align-items: center; margin-inline: -11px; }
+.pages button { justify-content: center; width: 44px; }
 
-/* La ficha */
-.form { padding: 18px 16px 20px; background: #fff; }
-h2 { font-size: 23px; line-height: 1.15; font-weight: 700; font-stretch: 88%; overflow-wrap: anywhere; }
+/* --- La ficha --------------------------------------------------------------------------------- */
+.form { padding: 14px var(--side) 24px; }
+h2 { font-size: 23px; line-height: 1.12; font-weight: 640; font-stretch: 106%; letter-spacing: -0.014em; overflow-wrap: anywhere; }
 .sub { margin-top: 3px; }
-.why { display: grid; gap: 10px; justify-items: start; margin: 12px 0; padding: 12px 14px; background: var(--bad); color: #fff; font-weight: 600; overflow-wrap: anywhere; }
-.why :focus-visible, .main:focus-visible { outline-color: #ffe14d; }
-.note { margin: 12px 0; padding: 12px 14px; background: var(--tab); font-weight: 600; overflow-wrap: anywhere; }
-.plain { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid currentColor; background: none; font-weight: 700; text-decoration: none; }
-.sure { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
-.sure input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
-.fields { margin-top: 10px; }
-.row { display: grid; grid-template-columns: 7.2em 1fr; align-items: center; gap: 4px 10px; padding: 5px 0; }
+.why { display: grid; gap: 2px; justify-items: start; margin-top: 12px; color: var(--bad); font-weight: 620; overflow-wrap: anywhere; }
+.why p + p { color: var(--ink); font-weight: 400; }
+.note { margin-top: 12px; padding: 10px 14px; background: var(--paper); font-weight: 600; overflow-wrap: anywhere; }
+.plain, .acts button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px;
+  border: 1.5px solid currentColor; background: none; color: var(--ink); font-weight: 640; text-decoration: none;
+}
+.why .plain { margin-top: 6px; }
+.sure { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); font-weight: 500; cursor: pointer; }
+.sure input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+.fields { display: grid; gap: 5px; margin-top: 12px; }
+.fields > div:not(.row) { display: grid; gap: 5px; }
+.row { display: grid; grid-template-columns: 7.6em minmax(0, 1fr); align-items: center; gap: 2px 10px; }
 .row small { grid-column: 2; color: var(--bad); font-size: 15px; font-weight: 600; }
-input, select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-variant-numeric: tabular-nums; }
-.row.sel label { font-weight: 750; }
-.row.sel input { border-color: var(--edge); box-shadow: inset 0 0 0 2px var(--edge); }
-.row.bad label { color: var(--bad); font-weight: 750; }
-.row.bad input { border-color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); }
-.row dd { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-weight: 600; }
-.more { min-height: 40px; margin-left: calc(7.2em + 10px); padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
-.end { display: grid; gap: 12px; margin-top: 14px; }
+input, select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.row.sel label { font-weight: 680; }
+.row.sel input { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.row.bad label { color: var(--bad); font-weight: 680; }
+.row.bad input { border-color: var(--pencil); box-shadow: inset 0 0 0 1.5px var(--pencil); }
+dl .row { min-height: 32px; }
+.row dd { overflow-wrap: anywhere; font-weight: 600; }
+.more { justify-self: start; min-height: 40px; margin-left: calc(7.6em + 10px); }
+.end { display: grid; gap: 10px; margin-top: 16px; }
+.reject > div:first-child { display: grid; gap: 5px; }
 .end .bad { color: var(--bad); font-weight: 600; }
 .by { display: flex; align-items: center; gap: 10px; }
 .by select { flex: 1; width: auto; }
 .left:empty { display: none; }
-.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.acts button { min-height: 48px; padding: 0 20px; border: 2px solid currentColor; background: none; font-weight: 700; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; }
 .acts .main { flex: 1; border-color: var(--ink); background: var(--ink); color: #fff; }
-.card { display: grid; gap: 8px; width: 100%; padding: 14px; background: #fff; color: var(--ink); font-weight: 400; }
-.card .row { padding: 0; }
-.story { margin-top: 18px; padding-top: 10px; border-top: 1px solid #c9d3db; overflow-wrap: anywhere; }
-.story summary { min-height: 32px; font-weight: 600; cursor: pointer; }
+.acts .main:focus-visible { outline-color: var(--ink); }
+.sign .main { border-color: var(--stamp); background: var(--stamp); }
+.reject .main { border-color: var(--pencil); background: var(--pencil); }
+.acts button:disabled { border-color: var(--line); background: none; color: #6b4346; }
+.folder > .form > .acts { margin-top: 18px; }
+.card { display: grid; gap: 8px; width: 100%; margin-top: 8px; padding: 14px; background: var(--paper); color: var(--ink); font-weight: 400; }
+.story { margin-top: 14px; overflow-wrap: anywhere; }
+.story summary { min-height: 44px; padding-block: 10px; font-weight: 600; cursor: pointer; }
 .story ol { display: grid; gap: 6px; margin-top: 8px; }
-.story time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.story time { font-weight: 600; }
 
+/* --- En un celular, el papel queda a la vista mientras se completa la ficha ----------------------- */
+@media (max-width: 899px) {
+  .close .paper { aspect-ratio: 340 / 170; }
+  .number { display: none !important; }
+}
+/* Acostado no hay alto para las dos cosas: el papel se va con el resto. */
+@media (max-width: 899px) and (min-height: 600px) {
+  .close { position: sticky; top: 0; z-index: 2; background: var(--copy); }
+  html:has(.close) { scroll-padding-top: calc(50vw + 52px); } /* lo que tapa el papel */
+}
+
+/* --- Papel y ficha, uno al lado del otro ----------------------------------------------------- */
 @media (min-width: 900px) {
-  .body { grid-template-columns: minmax(0, 1.25fr) minmax(350px, 0.95fr); gap: 22px; align-items: start; padding: 22px 2.4vw 48px; }
-  .side { grid-column: 1 / -1; }
-  .sheet { top: 14px; padding: 0; background: none; }
-  .sheet .paper { box-shadow: 0 2px 0 #5f9cc2, 0 18px 28px -20px #0a3452; }
-  .form { padding: 22px 24px 24px; }
+  h1 { font-size: clamp(27px, 2.75vw, 40px); }
+  .top.demo { grid-template-columns: minmax(0, 1.22fr) minmax(370px, 1fr); padding-block: clamp(12px, 2.4vh, 24px) clamp(10px, 1.8vh, 18px); }
+  .lead { min-height: 74px; padding-left: 30px; } /* con una pista más corta, lo de abajo no se mueve */
+  .desk { padding: 0 var(--side) var(--gap); }
+  .side > p, .tabs, .list { padding-inline: 0; }
+  .folder { align-content: stretch; grid-template-columns: minmax(0, 1.22fr) minmax(370px, 1fr); }
+  /* El papel ocupa el alto que hay. No empuja: de alto, la carpeta mide lo que la ficha o lo que queda de pantalla. */
+  .sheet { position: sticky; top: 14px; align-self: start; contain: size; height: calc(100% - 14px); min-height: 440px; max-height: var(--tall); margin: 14px 0 0 14px; }
+  .sheet.none { margin-bottom: 14px; }
+  .paper { flex: 1; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #d3a9a8 transparent; box-shadow: 0 1px 2px #4a182459, 0 12px 22px -14px #4a1824a6; }
+  .tools { flex: none; padding: 0 2px; }
+  .form { padding: 18px 24px 14px 30px; }
+  .sign { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .sign .left { grid-column: 1 / -1; }
 }
+@media (min-width: 900px) and (pointer: fine) {
+  input, select, .sure { min-height: 0; height: 36px; }
+  .sure input { height: 20px; width: 20px; }
+}
+
+/* --- Con lugar, la pila va al costado y la abierta es la solapa de la carpeta --------------------- */
 @media (min-width: 1240px) {
-  .body { grid-template-columns: 250px minmax(0, 1.25fr) minmax(380px, 1fr); }
-  .side { grid-column: auto; }
-  .side { position: sticky; top: 14px; }
-  .list { display: grid; gap: 6px; max-height: calc(100vh - 110px); overflow: hidden auto; }
+  .desk { grid-template-columns: 252px minmax(0, 1fr); align-content: stretch; }
+  .top.demo { grid-template-columns: 252px minmax(0, 1.22fr) minmax(370px, 1fr); column-gap: 0; }
+  .demo h1 { grid-column: 1 / 3; }
+  .side { position: sticky; top: 14px; align-self: start; contain: size; display: flex; flex-direction: column; height: 100%; min-height: 440px; max-height: var(--tall); }
+  .list { flex: 1; display: block; min-height: 0; overflow: hidden auto; direction: rtl; } /* la barra para correrla, del otro lado: así la solapa toca la carpeta */
+  .list li { direction: ltr; }
+  .side > p { padding-right: 18px; }
+  .list li + li { border-top: 1px solid #ffffff47; }
+  .list a { padding: 10px 16px 11px 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .ink { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ink, .pencil, .tie path { animation: none; } }

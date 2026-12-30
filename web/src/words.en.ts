@@ -64,6 +64,7 @@ export const EN = {
   } as Record<string, string>,
 
   // El papel
+  paperName: "The invoice, as it arrived",
   broken: "This PDF cannot be shown here. You can still open it and fill in the form.",
   openPdf: "Open the PDF",
   openingPdf: "Opening the PDF…",

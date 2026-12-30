@@ -1,15 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
-import { type Box, type Doubt, type Places, type Sheet, doubts, locate } from "./find";
+import { type Doubt, type Places, type Sheet, type Placed, doubts, locate } from "./find";
 import type { Paper } from "./paper";
 import { soon } from "./soon";
+import type { Form } from "./state";
 import type { Field, Invoice, Reading } from "./types";
 
 // Lo que el servidor no quiso ni abrir, tampoco se abre acá.
 const TOO_MUCH = ["too_big", "too_long", "too_slow"];
 
-/** Todos los lugares de un dato, sin importar si son varios valores. */
-export const spots = (places: Places | null, field: Field): Box[] => places?.[field].flat() ?? [];
+/** Todos los lugares de un dato. Las casillas de impuestos vacías no se buscan en el papel, pero cuentan. */
+export function spots(places: Places | null, field: Field, form: Form): Placed[] {
+  if (!places) return [];
+  if (field !== "taxes") return places[field].map((box) => ({ ...box, at: 0 }));
+  const filled = form.taxes.flatMap((tax, at) => (tax.trim() ? [at] : []));
+  return places.taxes.flatMap((boxes, order) => boxes.map((box) => ({ ...box, at: filled[order] ?? order })));
+}
 
 export interface Papers {
   sheets: Sheet[];
@@ -50,20 +56,22 @@ export function usePaper(
     };
   }, [api, id, skip]);
 
+  // Se sueltan al final, y no al pasar de hoja: si se vuelve, la imagen sigue ahí.
+  const drawn = useRef<string[]>([]);
+  useEffect(() => () => drawn.current.forEach((url) => URL.revokeObjectURL(url)), []);
   useEffect(() => {
     if (!paper) return;
     let here = true;
-    let url = "";
     soon(paper.image(wanted))
       .then((image) => {
         if (!here) return;
-        url = URL.createObjectURL(image);
+        const url = URL.createObjectURL(image);
+        drawn.current.push(url);
         setUrls((all) => ({ ...all, [wanted]: url }));
       })
       .catch(() => here && setFailed(true));
     return () => {
       here = false;
-      if (url) URL.revokeObjectURL(url);
     };
   }, [paper, wanted]);
 

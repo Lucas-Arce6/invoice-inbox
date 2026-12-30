@@ -52,8 +52,11 @@ function Status({ row }: { row: Row }) {
   const text = first.charAt(0).toUpperCase() + first.slice(1);
   return (
     <span className="bad">
+      <svg viewBox="0 0 20 14" aria-hidden="true">
+        <path d="M5 2.6C-.5 4-.3 11.6 7 12.6S20 10.500 18.600 5.600 9 .5 3.600 4.200" />
+      </svg>
       <span className="why-line">{text}</span>
-      {more.length > 0 && ` ${words.more(more.length)}`}
+      {more.length > 0 && <span className="others">{words.more(more.length)}</span>}
     </span>
   );
 }

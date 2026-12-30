@@ -6,10 +6,10 @@ import { AddSupplier, ChangeAccount } from "./SupplierForms";
 import { WordsContext, firstLang, pickLang } from "./lang";
 import { Refused } from "./api";
 import { List } from "./List";
-import { Sheet, near, ring } from "./Sheet";
+import { Sheet, ring } from "./Sheet";
 import { INVOICE, checks } from "./sample";
 import { draftOf, issues, taken } from "./state";
-import type { Box } from "./find";
+import type { Placed } from "./find";
 import { type Check, FIELDS, type Field, type Invoice, type State, type Trial } from "./types";
 import { type Lang, WORDS, type Words, explain, told } from "./words";
 
@@ -226,8 +226,8 @@ test("cuando la API dice que no, se entiende por qué", () => {
 });
 
 const page = { width: 595, height: 842, pieces: [], notes: [] };
-const box: Box = {
-  sheet: 0, x: 500, y: 800, w: 60, h: 10, text: "", exact: true, size: 10, turn: 0, crowded: false,
+const box: Placed = {
+  at: 0, sheet: 0, x: 500, y: 800, w: 60, h: 10, text: "", exact: true, size: 10, turn: 0, crowded: false,
 };
 const paper = {
   sheets: [page], urls: { 0: "blob:x" }, failed: false, link: "/api/invoices/7/pdf", number: 0,
@@ -243,18 +243,29 @@ test("el papel marca el dato elegido, rodea lo dudoso y lleva el sello al final"
   expect(done).toContain("SIGNED");
 });
 
+test("mientras la hoja no está dibujada no hay marcas sobre un papel vacío", () => {
+  const html = renderToStaticMarkup(<Sheet {...paper} urls={{}} />);
+  expect(html).toContain(EN.openingPdf);
+  expect(html).not.toContain("hit");
+  expect(html).not.toContain("pencil");
+});
+
 test("si el PDF no se puede dibujar, queda el link", () => {
   const html = renderToStaticMarkup(<Sheet {...paper} sheets={[]} failed />);
   expect(html).toContain('href="/api/invoices/7/pdf"');
   expect(html).toContain("cannot be shown");
 });
 
-test("al acercar, el dato queda adentro y no se sale de la hoja", () => {
-  const view = near(box, page);
-  expect(view.x + view.w).toBeLessThanOrEqual(page.width);
-  expect(view.y + view.h).toBeLessThanOrEqual(page.height);
-  expect(view.y).toBeLessThan(box.y);
-  expect(ring(box)).not.toContain("NaN");
+test("el círculo a lápiz da la vuelta por afuera de la palabra, sea corta o larga", () => {
+  for (const w of [12, 60, 300]) {
+    const one = { ...box, x: 100, w };
+    const [x, y, ...rest] = ring(one).match(/-?[\d.]+/g)!.map(Number);
+    // La primera curva va por la izquierda: a mitad de camino está afuera de la palabra.
+    const [ax, ay, bx, by, cx, cy] = rest;
+    const half = (a: number, b: number, c: number, d: number) => (a + 3 * b + 3 * c + d) / 8;
+    expect(half(x!, ax!, bx!, cx!)).toBeLessThan(one.x);
+    expect(half(y!, ay!, by!, cy!)).toBeGreaterThan(one.y);
+  }
 });
 
 /** Los textos que se ven, y los que lee un lector de pantalla. */

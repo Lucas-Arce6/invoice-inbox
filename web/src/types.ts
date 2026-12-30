@@ -1,9 +1,12 @@
 // Lo que contesta la API (invoices/app.py), con los mismos nombres.
 
+/** En el orden de la ficha: quién la manda, qué factura es, y cuánto. */
 export const FIELDS = [
-  "supplier", "tax_id", "number", "issued", "due", "net", "taxes", "total", "currency", "account",
+  "supplier", "tax_id", "account", "number", "issued", "due", "currency", "net", "taxes", "total",
 ] as const;
 export type Field = (typeof FIELDS)[number];
+/** El nombre de la casilla de un dato. Los impuestos pueden ser varios: `at` dice cuál. */
+export const inputOf = (field: Field, at = 0) => `f-${field}${at ? `-${at}` : ""}`;
 
 /** Lo que se leyó del papel, tal como está escrito. */
 export type Reading = Record<Exclude<Field, "taxes">, string | null> & { taxes: string[] };

@@ -7,7 +7,7 @@ import recording from "./demo.json";
 import { WordsContext } from "./lang";
 import { demo, recorded } from "./recorded";
 import type { NewSupplier } from "./types";
-import { WORDS } from "./words";
+import { type Lang, WORDS } from "./words";
 
 // En el orden de `MAILS`, en record_demo.py
 const FIRST = 1, REPEATED = 14, UNKNOWN = 15, ORDERS = 16, SUM = 18, ACCOUNT = 19;
@@ -74,20 +74,27 @@ test("el alta de un proveedor y el cambio de cuenta cambian a las que tocan", as
   expect(cards).toHaveLength((await recorded().suppliers()).length + 1);
 });
 
-test("la franja dice que es una demo, qué probar, y lleva al código", () => {
-  const banner = renderToStaticMarkup(demo.banner?.(ACCOUNT));
-  expect(banner).toContain("recorded demo");
-  expect(banner).toContain(recording.hints[ACCOUNT].en);
-  expect(banner).toContain('href="https://github.com/Lucas-Arce6/invoice-inbox"');
+/** Lo que la demo dice arriba con una factura abierta. */
+const intro = async (id: number, lang: Lang = "en") => {
+  const row = (await demo.api.rows()).find((one) => one.id === id);
+  return renderToStaticMarkup(createElement(WordsContext, { value: WORDS[lang] }, demo.intro?.(row)));
+};
+
+test("arriba dice que es una demo y qué probar, y lleva al código", async () => {
+  const said = await intro(ACCOUNT);
+  expect(said).toContain("Recorded demo");
+  expect(said).toContain(recording.hints[ACCOUNT].en.slice(1));
+  expect(renderToStaticMarkup(demo.links)).toContain('href="https://github.com/Lucas-Arce6/invoice-inbox"');
 });
 
-test("la franja también está en castellano, con todas sus pistas", () => {
-  for (const [id, hint] of Object.entries(recording.hints)) {
-    const inside = demo.banner?.(Number(id));
-    const banner = renderToStaticMarkup(createElement(WordsContext, { value: WORDS.es }, inside));
-    expect(banner).toContain("Esta demo está grabada");
-    expect(banner).toContain(hint.es);
-    expect(banner).not.toContain(hint.en);
+test("también en castellano, con todas sus pistas, y las que no tienen dicen qué hacer", async () => {
+  const hints = recording.hints as Record<string, { en: string; es: string }>;
+  for (const id of Object.keys(recording.cases)) {
+    const said = await intro(Number(id), "es");
+    expect(said).toContain("Demo grabada");
+    if (hints[id]) expect(said).toContain(hints[id].es.slice(1));
+    else expect(said).toMatch(/Elegí quién firma|Leé lo que está marcado/);
+    expect(said).not.toMatch(/invoice|sign it/i);
   }
 });
 
