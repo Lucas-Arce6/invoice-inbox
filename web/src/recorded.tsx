@@ -5,7 +5,7 @@ import type { AppProps } from "./App";
 import { type Api, Refused } from "./api";
 import recording from "./demo.json";
 import { useWords } from "./lang";
-import { type Desk, FIELDS, type Invoice, type Supplier, type Trial, type Values } from "./types";
+import { type Desk, FIELDS, type Invoice, type Row, type Supplier, type Trial, type Values } from "./types";
 import type { Lang } from "./words";
 
 const TRIP = 2500; // lo que tarda en llegar a Dolibarr, en milisegundos
@@ -123,46 +123,68 @@ export function recorded(trip = TRIP): Api {
 const link = (id: number) =>
   `${import.meta.env.BASE_URL}samples/${data.cases[id]?.[AS_IT_CAME]?.invoice.file_name}`;
 
-/** Lo que dice la franja. Es lo único que la demo tiene de más. */
-const BANNER = {
+/** Lo que la demo dice arriba: de qué se trata, y qué probar con la que está abierta. */
+const SAYS = {
   en: {
-    title: "This is a recorded demo.",
-    text: "The invoices are invented and nothing is sent anywhere.",
-    hint: "With this one:",
+    title: ["An AI reads the invoice.", "A person signs it."],
+    clean: "This one passed every check. Choose who signs, and sign it.",
+    marked: "Read what is marked in red, and decide.",
+    decided: "This one is decided. Pick another from the pile.",
+    recorded: "Recorded demo, with invented invoices.",
+    again: "Start again",
     code: "How it works, and the code",
     link: CODE,
-    again: "Start again",
   },
   es: {
-    title: "Esta demo está grabada.",
-    text: "Las facturas son inventadas y no se manda nada a ningún lado.",
-    hint: "Con esta:",
+    title: ["La IA lee la factura.", "La firma una persona."],
+    clean: "Esta pasó todos los controles. Elegí quién firma, y firmala.",
+    marked: "Leé lo que está marcado en rojo, y decidí.",
+    decided: "Esta ya está decidida. Elegí otra de la pila.",
+    recorded: "Demo grabada, con facturas inventadas.",
+    again: "Empezar de nuevo",
     code: "Cómo funciona, y el código",
     link: `${CODE}#resumen-en-español`,
-    again: "Empezar de nuevo",
   },
 } satisfies Record<Lang, object>;
 
-function Banner({ id }: { id: number | null }) {
+function Intro({ row }: { row: Row | undefined }) {
   const { lang } = useWords();
-  const say = BANNER[lang];
-  const hint = id === null ? undefined : data.hints[id]?.[lang];
+  const say = SAYS[lang];
+  const tip = () => {
+    if (!row) return "";
+    if (row.state !== "waiting") return say.decided;
+    const hint = data.hints[row.id]?.[lang];
+    if (hint) return hint.charAt(0).toUpperCase() + hint.slice(1);
+    return row.reasons.length ? say.marked : say.clean;
+  };
   return (
-    <aside className="demo">
-      <p>
-        <b>{say.title}</b> {say.text}
-        {hint && ` ${say.hint} ${hint}`}
-      </p>
-      <a href={say.link}>{say.code}</a>
-      <button type="button" onClick={() => location.reload()}>
-        {say.again}
-      </button>
-    </aside>
+    <>
+      <h1>
+        {say.title.map((line) => (
+          <span key={line}>{line} </span>
+        ))}
+      </h1>
+      <div className="lead">
+        <p className="tip">{tip()}</p>
+        <p>
+          {say.recorded}{" "}
+          <button type="button" onClick={() => location.reload()}>
+            {say.again}
+          </button>
+        </p>
+      </div>
+    </>
   );
+}
+
+function Code() {
+  const say = SAYS[useWords().lang];
+  return <a href={say.link}>{say.code}</a>;
 }
 
 export const demo: AppProps = {
   api: recorded(),
   hash: true,
-  banner: (id) => <Banner id={id} />,
+  intro: (row) => <Intro row={row} />,
+  links: <Code />,
 };

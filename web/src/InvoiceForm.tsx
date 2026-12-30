@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { Box } from "./find";
 import { useWords } from "./lang";
 import { type Draft, type Form, type Issue, isDone, missing, ticked } from "./state";
-import { type Field, FIELDS, type Invoice, type Trial } from "./types";
+import { type Field, FIELDS, inputOf, type Invoice, type Trial } from "./types";
 import { type Words, moment, sentence, told } from "./words";
 
 export interface FormProps {
@@ -132,7 +132,7 @@ function Fields(props: FormProps) {
   }, [added]);
 
   const row = (field: Field, value: string, put: (value: string) => Form, order = 0, many = 1) => {
-    const id = `f-${field}${order ? `-${order}` : ""}`;
+    const id = inputOf(field, order);
     const said = onPaper(field).find((box) => !box.exact)?.text;
     const look = [
       "row",
@@ -232,7 +232,7 @@ function End(props: FormProps) {
   if (asking)
     return (
       <form
-        className="end"
+        className="end reject"
         onSubmit={(event) => {
           event.preventDefault();
           setEmpty(!reason.trim());
@@ -272,14 +272,11 @@ function End(props: FormProps) {
       </form>
     );
   return (
-    <div className="end">
+    <div className="end sign">
       {people}
-      <p className="left" id="left" role="status">
-        {left}
-      </p>
       <div className="acts">
         {props.retry && (
-          <button type="button" className="main" onClick={props.retry}>
+          <button type="button" onClick={props.retry}>
             {words.checkAgain}
           </button>
         )}
@@ -296,6 +293,9 @@ function End(props: FormProps) {
           {words.reject}
         </button>
       </div>
+      <p className="left" id="left" role="status">
+        {left}
+      </p>
     </div>
   );
 }

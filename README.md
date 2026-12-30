@@ -72,12 +72,12 @@ After changing a flow in n8n, `export_flows.py` brings it back to [`flows/`](flo
 
 ## The review page
 
-![An invoice on the page: the list on the left, the paper in the middle with the three amounts that do not add up circled in red, and the form on the right saying that the sum does not close](docs/media/page.png)
+![An invoice on the page: the list on the left, the paper in the middle with the three amounts that do not add up circled in red, and on the right the form, which says that the sum does not close, joined to the total on the paper by a red line](docs/media/page.png)
 
 The paper is in the middle, because it is what counts. On its right, what the AI copied from it.
 
-- **Every value points at the paper.** Click one, and the page marks where it is written. What did not pass a check is
-  circled in red, like with a pencil.
+- **Every value points at the paper.** Click one, and the page marks where it is written. On a wide screen, a line joins
+  it to its box. What did not pass a check is circled in red, like with a pencil.
 - **Each doubt is ticked on its own.** There is no button to accept everything. A tick is for the reason that was read:
   if the value or the reason changes, even while the page is open, it has to be ticked again.
 - **It looks for hidden text.** The one trap that fooled the AI in [its exam](#the-exam) was text that nobody can see.

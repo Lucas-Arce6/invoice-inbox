@@ -13,10 +13,12 @@ const SIGNER = "invoice-inbox signer";
 export interface AppProps {
   api: Api;
   hash?: boolean; // la demo no tiene servidor que atienda /invoices/12: va después del "#"
-  banner?: (id: number | null) => ReactNode;
+  /** Lo que la demo dice arriba, en vez del nombre de la bandeja. */
+  intro?: (row: Row | undefined) => ReactNode;
+  links?: ReactNode;
 }
 
-export function App({ api, hash = false, banner }: AppProps) {
+export function App({ api, hash = false, intro, links }: AppProps) {
   const [desk, setDesk] = useState<Desk>();
   const [rows, setRows] = useState<Row[]>();
   const [problem, setProblem] = useState<{ error: unknown }>();
@@ -66,25 +68,28 @@ export function App({ api, hash = false, banner }: AppProps) {
   const toReview = all.filter((row) => !isDone(row.state));
   const shown = done ? all.filter((row) => isDone(row.state)) : toReview;
   const next = id === null ? null : nextOf(all, id);
+  const open = all.find((row) => row.id === id);
   return (
     <WordsContext value={words}>
-      {banner?.(id)}
-      <header className="top">
-        <h1>{words.name}</h1>
-        <button type="button" className="lang" lang={other} onClick={() => setLang(other)}>
-          {words.other}
-        </button>
-        <div className="tabs">
-          <button type="button" aria-pressed={!done} onClick={() => setDone(false)}>
-            {words.toReview(toReview.length)}
-          </button>
-          <button type="button" aria-pressed={done} onClick={() => setDone(true)}>
-            {words.done(all.length - toReview.length)}
+      <header className={intro ? "top demo" : "top"}>
+        <div className="corner">
+          {links}
+          <button type="button" className="lang" lang={other} onClick={() => setLang(other)}>
+            {words.other}
           </button>
         </div>
+        {intro ? intro(open) : <h1>{words.name}</h1>}
       </header>
-      <main className="body">
+      <main className="desk">
         <div className="side">
+          <div className="tabs">
+            <button type="button" aria-pressed={!done} onClick={() => setDone(false)}>
+              {words.toReview(toReview.length)}
+            </button>
+            <button type="button" aria-pressed={done} onClick={() => setDone(true)}>
+              {words.done(all.length - toReview.length)}
+            </button>
+          </div>
           {problem && <p className="note">{explain(problem.error, words)}</p>}
           {rows && !shown.length && (
             <p>{done ? words.noneDone : words.noneToReview}</p>

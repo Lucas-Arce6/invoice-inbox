@@ -21,5 +21,5 @@ test("la página de verdad, que vive con la API, no la lleva", () => {
 });
 
 test("con la barra arriba, lo que ella ya tiene no se repite", () => {
-  expect(styles).toContain("[data-framed] :is(.lang, .demo a) { display: none; }");
+  expect(styles).toContain("[data-framed] .corner { display: none; }");
 });

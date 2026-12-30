@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { type Api, Refused } from "./api";
-import { plain } from "./find";
+import { type Box, plain } from "./find";
 import { InvoiceForm, signerOf } from "./InvoiceForm";
 import { useWords } from "./lang";
 import { Sheet } from "./Sheet";
@@ -18,7 +18,8 @@ import {
   taken,
 } from "./state";
 import { AddSupplier, ChangeAccount } from "./SupplierForms";
-import { type Field, FIELDS, type Invoice, type Supplier, type Trial, type Values } from "./types";
+import { Tie } from "./Tie";
+import { type Field, FIELDS, inputOf, type Invoice, type Supplier, type Trial, type Values } from "./types";
 import { spots, usePaper } from "./usePaper";
 import { type Words, explain, isOffline } from "./words";
 
@@ -88,11 +89,16 @@ export function InvoicePage(props: PageProps) {
 
   if (lost)
     return (
-      <section className="form">
-        <h2>{explain(lost.error, words)}</h2>
+      <section className="folder">
+        <h2 className="form">{explain(lost.error, words)}</h2>
       </section>
     );
-  if (!invoice) return <section className="form">{words.opening}</section>;
+  if (!invoice)
+    return (
+      <section className="folder">
+        <p className="form">{words.opening}</p>
+      </section>
+    );
   return (
     <Open
       {...props}
@@ -126,8 +132,10 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
   const empty = unread && untouched;
   const issues = empty ? [] : issuesOf(trial, waiting ? paper.doubts : [], words);
   const selected = picked ?? issues[0]?.fields.at(-1) ?? "total";
-  const onPaper = (field: Field) => spots(paper.places, field);
-  const number = turned ?? onPaper(selected)[0]?.sheet ?? 0;
+  const onPaper = (field: Field) => spots(paper.places, field, draft.form);
+  const seen = useRef(0); // si el dato no está en el papel (se está escribiendo), no se cambia de hoja
+  const number = turned ?? onPaper(selected)[0]?.sheet ?? seen.current;
+  seen.current = number;
   useEffect(() => setWanted(number), [number]);
 
   const keep = (next: Draft) => {
@@ -246,17 +254,19 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
     return null;
   };
 
+  const doubted = waiting ? issues.flatMap((issue) => issue.fields) : [];
+  const folder = useRef<HTMLDivElement>(null);
   const select = (field: Field) => {
     setPicked(field);
     setTurned(undefined);
   };
-  const pick = (field: Field) => {
+  const pick = (field: Field, at: number) => {
     select(field);
     // En un celular, elegir en el papel no tiene que abrir el teclado encima.
-    if (matchMedia("(hover: hover)").matches) document.getElementById(`f-${field}`)?.focus();
+    if (matchMedia("(hover: hover)").matches) document.getElementById(inputOf(field, at))?.focus({ preventScroll: true });
   };
   return (
-    <>
+    <div className="folder" ref={folder}>
       <Sheet
         {...paper}
         link={api.pdfLink(id)}
@@ -264,7 +274,7 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
         turn={setTurned}
         spots={onPaper}
         selected={selected}
-        doubted={waiting ? issues.flatMap((issue) => issue.fields) : []}
+        doubted={doubted}
         pick={pick}
         stamp={
           isDone(invoice.state)
@@ -318,7 +328,8 @@ function Open(props: PageProps & { invoice: Invoice; setInvoice: (invoice: Invoi
         extra={extra}
         openCase={props.openCase}
       />
-    </>
+      <Tie folder={folder} name={selected} bad={doubted.includes(selected)} />
+    </div>
   );
 }
 
@@ -344,7 +355,7 @@ function Lost({ typed, children }: { typed: Values; children: ReactNode }) {
   );
 }
 
-type Boxes = ReturnType<typeof spots>;
+type Boxes = Pick<Box, "exact" | "text">[];
 
 /** El formulario con cada dato escrito como está en el papel. */
 export function asThePaperSays(form: Form, onPaper: (field: Field) => Boxes, taxes: Boxes[]): Form {
